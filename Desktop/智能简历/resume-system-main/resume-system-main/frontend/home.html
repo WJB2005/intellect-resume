@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>应届生智能简历系统</title>
+    <!--
+    ============================================================
+    文件名：home.html
+    功能：简洁着陆页 —— 点击按钮进入工作台
+    ============================================================
+    -->
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            padding: 30px;
+        }
+        .hero {
+            text-align: center;
+            animation: fadeInUp 0.8s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hero .icon {
+            font-size: 64px; margin-bottom: 20px; display: block;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+        .hero h1 {
+            font-size: 40px; color: #fff; font-weight: 800;
+            letter-spacing: 2px; margin-bottom: 12px;
+        }
+        .hero p {
+            font-size: 16px; color: rgba(255,255,255,0.7);
+            letter-spacing: 0.5px; margin-bottom: 40px;
+        }
+        .btn-start {
+            display: inline-block;
+            padding: 16px 56px;
+            background: #fff;
+            color: #667eea;
+            font-size: 18px; font-weight: 700; letter-spacing: 1px;
+            border: none; border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+            text-decoration: none;
+        }
+        .btn-start:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 40px rgba(0,0,0,0.3);
+        }
+        .btn-start:active { transform: translateY(-1px); }
+        .features {
+            display: flex; gap: 30px; margin-top: 48px;
+            justify-content: center; flex-wrap: wrap;
+        }
+        .features span {
+            color: rgba(255,255,255,0.6); font-size: 13px; letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <span class="icon">📄</span>
+        <h1>一款智能简历服务神器</h1>
+        <p>AI 驱动 · 生成 · 优化 · 评分 · 模拟面试一站式平台</p>
+        <button class="btn-start" onclick="goToWorkspace()">开始制作简历</button>
+        <div class="features">
+            <span>✨ AI 生成</span>
+            <span>💡 AI 优化</span>
+            <span>📊 AI 评分</span>
+            <span>🎤 模拟面试</span>
+        </div>
+    </div>
+    <script>
+        if (localStorage.getItem('hasVisitedHome')) {
+            window.location.href = './index.html';
+        }
+        function goToWorkspace() {
+            localStorage.setItem('hasVisitedHome', 'true');
+            window.location.href = './index.html';
+        }
+    </script>
+</body>
+</html>

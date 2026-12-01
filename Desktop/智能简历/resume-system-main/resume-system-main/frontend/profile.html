@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 应届生智能简历系统</title>
+    <style>
+        :root {
+            --primary: #4A90D9;
+            --primary-dark: #357ABD;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --text-light: #666666;
+            --border: #e0e0e0;
+            --success: #52c41a;
+            --error: #ff4d4f;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: var(--card-bg);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar .logo {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .nav-btns {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-home {
+            background: #f5f5f5;
+            color: var(--text-light);
+            border: 1px solid var(--border);
+        }
+
+        .btn-home:hover {
+            background: #e6e6e6;
+        }
+
+        .btn-logout {
+            background: var(--error);
+            color: white;
+        }
+
+        .btn-logout:hover {
+            background: #d9363e;
+        }
+
+        .user-info-display {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* 主容器 */
+        .main-container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* 标题 */
+        .page-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: var(--text);
+        }
+
+        /* 内容区域 */
+        .content-area {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            height: fit-content;
+        }
+
+        .sidebar-item {
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-item:hover {
+            background: #f5f5f5;
+        }
+
+        .sidebar-item.active {
+            background: #e6f0ff;
+            color: var(--primary);
+            border-left-color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* 主内容 */
+        .main-content {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        /* 表单 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* 按钮组 */
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            flex: 1;
+            padding: 12px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: var(--text);
+            flex: 1;
+            padding: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #e6e6e6;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 用户卡片 */
+        .user-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .user-card .avatar-large {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin: 0 auto 16px;
+        }
+
+        .user-card .name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .user-card .email {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 16px;
+        }
+
+        .user-card .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* 密码强度 */
+        .password-strength {
+            display: none;
+            font-size: 12px;
+            margin-top: 6px;
+            padding: 6px 10px;
+            border-radius: 4px;
+            background: #f5f5f5;
+        }
+
+        .password-strength.show {
+            display: block;
+        }
+
+        .strength-bar {
+            width: 100%;
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            margin-bottom: 6px;
+            overflow: hidden;
+        }
+
+        .strength-bar-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+            background: var(--error);
+        }
+
+        /* 成功/错误提示 */
+        .message {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.success {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            color: #389e0d;
+        }
+
+        .message.error {
+            background: #fff1f0;
+            border: 1px solid #ffccc7;
+            color: #cf1322;
+        }
+
+        /* 简历列表 */
+        .resume-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .resume-item {
+            background: #f5f7fa;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .resume-item-info {
+            flex: 1;
+        }
+
+        .resume-item-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text);
+        }
+
+        .resume-item-time {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .resume-item-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-small:hover {
+            background: #f5f5f5;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+        }
+
+        .no-data-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .preview-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .preview-modal-overlay.show {
+            display: flex;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .preview-modal {
+            background: #fff;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 700px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: scaleIn 0.3s ease;
+        }
+
+        .preview-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .preview-modal-header h3 {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .preview-modal-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .preview-modal-close:hover {
+            background: rgba(255,255,255,0.35);
+        }
+
+        .preview-modal-content {
+            padding: 24px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media (max-width: 768px) {
+            .content-area {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .main-container {
+                margin: 20px auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <div class="navbar">
+        <div class="logo">🎯 个人中心</div>
+        <div class="nav-btns">
+            <div class="user-info-display">
+                <div class="avatar" id="userAvatar">Z</div>
+                <div id="userName" style="max-width: 100px; overflow: hidden; text-overflow: ellipsis;">用户</div>
+            </div>
+            <button class="btn btn-home" onclick="goHome()">← 返回主页</button>
+            <button class="btn btn-logout" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <div class="page-title">👤 个人中心</div>
+
+        <div class="content-area">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="sidebar-item active" onclick="switchTab('profile')">
+                     个人信息
+                </div>
+                <div class="sidebar-item" onclick="switchTab('resumes')">
+                     我的简历
+                </div>
+                <div class="sidebar-item" onclick="switchTab('password')">
+                     修改密码
+                </div>
+                <div class="sidebar-item" onclick="switchTab('settings')">
+                    ⚙️ 系统设置
+                </div>
+            </div>
+
+            <!-- 主内容 -->
+            <div class="main-content">
+                <!-- 个人信息 -->
+                <div id="profileTab" class="section active">
+                    <div class="section-title">👤 个人信息</div>
+
+                    <div class="user-card">
+                        <div class="avatar-large" id="cardAvatar">Z</div>
+                        <div class="name" id="cardName">用户名</div>
+                        <div class="email" id="cardEmail">邮箱@example.com</div>
+                        <div class="stats">
+                            <div>
+                                <div style="font-size: 16px; font-weight: bold;" id="resumeCount">0</div>
+                                <div>简历数量</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 16px; font-weight: bold;" id="joinDate">未知</div>
+                                <div>加入时间</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="message" id="profileMessage"></div>
+
+                    <form id="profileForm" onsubmit="updateProfile(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="displayName">姓名</label>
+                                <input type="text" id="displayName" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="displayEmail">邮箱</label>
+                                <input type="email" id="displayEmail" disabled>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">联系电话</label>
+                            <input type="tel" id="phone" placeholder="(可选)">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bio">个人简介</label>
+                            <textarea id="bio" rows="4" placeholder="简单介绍一下自己..."></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="education">学历</label>
+                                <select id="education">
+                                    <option value="">-- 选择学历 --</option>
+                                    <option value="高中">高中</option>
+                                    <option value="专科">专科</option>
+                                    <option value="本科">本科</option>
+                                    <option value="硕士">硕士</option>
+                                    <option value="博士">博士</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="jobTitle">求职岗位</label>
+                                <input type="text" id="jobTitle" placeholder="(可选)">
+                            </div>
+                        </div>
+
+                        <div class="button-group">
+                            <button type="submit" class="btn btn-primary">保存修改</button>
+                            <button type="reset" class="btn btn-secondary">取消</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 我的简历 -->
+                <div id="resumesTab" class="section">
+                    <div class="section-title"> 我的简历</div>
+                    
+                    <div class="message" id="resumesMessage"></div>
+
+                    <div class="resume-list" id="resumesList">
+                        <!-- 从后端加载 -->
+                    </div>
+                </div>
+
+                <!-- 修改密码 -->
+                <div id="passwordTab" class="section">
+                    <div class="section-title"> 修改密码</div>
+
+                    <div class="message" id="passwordMessage"></div>
+
+                    <form id="passwordForm" onsubmit="updatePassword(event)" style="max-width: 400px;">
+                        <div class="form-group">
+                            <label for="oldPassword">当前密码</label>
+                            <input type="password" id="oldPassword" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="newPassword">新密码</label>
+                            <input type="password" id="newPassword" required onkeyup="checkPasswordStrength(this.value)">
+                            <div class="password-strength" id="passwordStrength">
+                                <div class="strength-bar">
+                                    <div class="strength-bar-fill" id="strengthBar"></div>
+                                </div>
+                                <div id="strengthText" style="color: var(--text-light);">密码强度: 弱</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirmPassword">确认新密码</label>
+                            <input type="password" id="confirmPassword" required>
+                        </div>
+
+                        <div class="button-group">
+                            <button type="submit" class="btn btn-primary">修改密码</button>
+                            <button type="reset" class="btn btn-secondary">取消</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 系统设置 -->
+                <div id="settingsTab" class="section">
+                    <div class="section-title"> 系统设置</div>
+
+                    <div class="form-group" style="max-width: 400px;">
+                        <label style="display: flex; align-items: center; cursor: pointer; gap: 10px;">
+                            <input type="checkbox" id="emailNotifications" checked>
+                            <span>接收邮件通知</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group" style="max-width: 400px;">
+                        <label style="display: flex; align-items: center; cursor: pointer; gap: 10px;">
+                            <input type="checkbox" id="publicProfile" checked>
+                            <span>公开个人资料</span>
+                        </label>
+                    </div>
+
+                    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border);">
+                        <h4 style="margin-bottom: 16px; color: var(--error);"> 危险操作区</h4>
+                        <button class="btn btn-logout" onclick="deleteAccount()" style="width: fit-content;">删除账户</button>
+                        <p style="font-size: 12px; color: var(--text-light); margin-top: 8px;">
+                            删除账户后无法恢复，所有数据将永久删除
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 简历预览模态框 -->
+    <div id="previewModal" class="preview-modal-overlay" onclick="closePreview(event)">
+        <div class="preview-modal" onclick="event.stopPropagation()">
+            <div class="preview-modal-header">
+                <h3>📄 简历预览</h3>
+                <button class="preview-modal-close" onclick="closePreview()">×</button>
+            </div>
+            <div class="preview-modal-content" id="previewContent">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 同源部署用当前源；直接双击 html 打开时回退本地端口
+        const BASE_URL = location.protocol === 'file:' ? 'http://127.0.0.1:5001' : location.origin;
+
+        // HTML 转义：简历内容来自数据库/用户输入，不能直接塞进 innerHTML
+        const esc = (s) => String(s ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const escLines = (s) => esc(s).replace(/\n/g, '<br>');
+        const safePhoto = (s) => /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
+
+        function authHeader() {
+            const token = localStorage.getItem('token');
+            return token ? { 'Authorization': `Bearer ${token}` } : {};
+        }
+
+        function handleAuthExpired() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            alert('登录已过期，请重新登录');
+            window.location.href = './login.html';
+        }
+
+        // ============================================================
+        // 初始化
+        // ============================================================
+        window.addEventListener('load', () => {
+            checkLogin();
+            loadUserInfo();
+            loadResumes();
+        });
+
+        // ============================================================
+        // 关闭预览
+        // ============================================================
+        function closePreview(event) {
+            const modal = document.getElementById('previewModal');
+            modal.classList.remove('show');
+        }
+
+        // ============================================================
+        // 检查登录状态
+        // ============================================================
+        function checkLogin() {
+            const user = localStorage.getItem('user');
+            if (!user) {
+                window.location.href = './login.html';
+            }
+        }
+
+        // ============================================================
+        // 加载用户信息
+        // ============================================================
+        function loadUserInfo() {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) return;
+
+            const user = JSON.parse(userStr);
+            const firstName = user.name.charAt(0).toUpperCase();
+
+            // 更新导航栏
+            document.getElementById('userAvatar').textContent = firstName;
+            document.getElementById('userName').textContent = user.name;
+
+            // 更新个人卡片
+            document.getElementById('cardAvatar').textContent = firstName;
+            document.getElementById('cardName').textContent = user.name;
+            document.getElementById('cardEmail').textContent = user.email;
+
+            // 填充表单
+            document.getElementById('displayName').value = user.name;
+            document.getElementById('displayEmail').value = user.email;
+            document.getElementById('phone').value = user.phone || '';
+            document.getElementById('bio').value = user.bio || '';
+            document.getElementById('education').value = user.education || '';
+            document.getElementById('jobTitle').value = user.job_title || '';
+
+            // 显示加入日期
+            if (user.created_at) {
+                const date = new Date(user.created_at);
+                document.getElementById('joinDate').textContent = date.toLocaleDateString();
+            }
+        }
+
+        // ============================================================
+        // 加载简历列表
+        // ============================================================
+        async function loadResumes() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+
+            try {
+                const response = await fetch(`${BASE_URL}/api/user/resumes`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const result = await response.json();
+
+                if (response.status === 401) { handleAuthExpired(); return; }
+
+                if (result.success) {
+                    displayResumes(result.data);
+                } else {
+                    showMessage('resumesMessage', '加载简历失败', 'error');
+                }
+            } catch (error) {
+                console.error('加载简历失败:', error);
+            }
+        }
+
+        // ============================================================
+        // 显示简历列表
+        // ============================================================
+        function displayResumes(resumes) {
+            const list = document.getElementById('resumesList');
+            const count = document.getElementById('resumeCount');
+
+            count.textContent = resumes.length;
+
+            if (resumes.length === 0) {
+                list.innerHTML = `
+                    <div class="no-data">
+                        <div class="no-data-icon">📭</div>
+                        <div>还没有简历，<a href="./index.html" style="color: var(--primary);">立即创建</a></div>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = resumes.map(resume => {
+                const data = resume.data || {};
+                const name = data.name || '未知姓名';
+                const school = data.school || '';
+                const experienceCount = data.experiences ? data.experiences.length : 0;
+                const projectCount = data.projects ? data.projects.length : 0;
+                
+                return `
+                <div class="resume-item">
+                    <div class="resume-item-info">
+                        <div class="resume-item-title">${esc(resume.job_title || '未命名简历')}</div>
+                        <div style="font-size: 13px; color: var(--text-light); margin-bottom: 4px;">
+                            ${esc(name)} ${school ? '· ' + esc(school) : ''}
+                        </div>
+                        <div style="font-size: 12px; color: var(--text-light); display: flex; gap: 16px;">
+                            <span>💼 ${experienceCount}段经历</span>
+                            <span>📁 ${projectCount}个项目</span>
+                        </div>
+                        <div class="resume-item-time">
+                            创建于 ${new Date(resume.created_at).toLocaleString('zh-CN', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}
+                            ${resume.updated_at !== resume.created_at ? '· 更新于 ' + new Date(resume.updated_at).toLocaleDateString() : ''}
+                        </div>
+                    </div>
+                    <div class="resume-item-actions">
+                        <button class="btn-small" onclick="previewResume(${Number(resume.id)})">👁 预览</button>
+                        <button class="btn-small" onclick="editResume(${Number(resume.id)})">✏️ 编辑</button>
+                        <button class="btn-small" onclick="deleteResume(${Number(resume.id)})">🗑 删除</button>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        // ============================================================
+        // 预览简历
+        // ============================================================
+        async function fetchResumeDetail(resumeId) {
+            const response = await fetch(`${BASE_URL}/api/resumes/${resumeId}`, { headers: authHeader() });
+            if (response.status === 401) { handleAuthExpired(); return null; }
+
+            const result = await response.json().catch(() => null);
+            if (!result || !result.success) {
+                showMessage('resumesMessage', '加载简历失败: ' + ((result && result.error) || '未知错误'), 'error');
+                return null;
+            }
+            return result.data;
+        }
+
+        async function previewResume(resumeId) {
+            try {
+                const resume = await fetchResumeDetail(resumeId);
+                if (resume) showResumePreview(resume);
+            } catch (error) {
+                console.error('加载简历失败:', error);
+                showMessage('resumesMessage', '网络错误', 'error');
+            }
+        }
+
+        // ============================================================
+        // 显示简历预览
+        // ============================================================
+        function showResumePreview(resume) {
+            const modal = document.getElementById('previewModal');
+            const content = document.getElementById('previewContent');
+            const data = resume.data || {};
+            const photo = safePhoto(data.photo);
+
+            const exps = Array.isArray(data.experiences) ? data.experiences : [];
+            const projs = Array.isArray(data.projects) ? data.projects : [];
+
+            content.innerHTML = `
+                <div style="background: white; padding: 40px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
+                    ${photo ? `<div style="text-align:center;margin-bottom:8px;"><img src="${photo}" alt="证件照" style="width:80px;height:105px;object-fit:cover;border-radius:4px;"></div>` : ''}
+                    <h2 style="text-align: center; font-size: 24px; margin-bottom: 8px;">${esc(data.name || '姓名')}</h2>
+                    <p style="text-align: center; color: #666; font-size: 12px;">${esc(data.targetJob || '求职意向')} · ${esc(data.phone || '')} · ${esc(data.email || '')} · ${esc(data.city || '')}</p>
+
+                    <hr style="margin: 20px 0; border: none; border-top: 2px solid #333;">
+
+                    ${data.school ? `
+                        <h3 style="font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 4px;">🎓 教育背景</h3>
+                        <div style="margin-bottom: 12px;">
+                            <div style="font-weight: 600;">${esc(data.school)}</div>
+                            <div style="color: #666; font-size: 12px;">${esc(data.degree || '')} · ${esc(data.major || '')} ${data.gradYear ? '· ' + esc(data.gradYear) + '年毕业' : ''}</div>
+                            ${data.gpa ? `<div style="color: #666; font-size: 12px;">GPA: ${esc(data.gpa)}</div>` : ''}
+                        </div>
+                    ` : ''}
+
+                    ${exps.length > 0 ? `
+                        <h3 style="font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 4px;">💼 实习/工作经历</h3>
+                        ${exps.map(exp => `
+                            <div style="margin-bottom: 12px;">
+                                <div style="font-weight: 600;">${esc(exp.company || '')} · ${esc(exp.role || '')}</div>
+                                <div style="color: #666; font-size: 12px;">${esc(exp.start || '')} ~ ${esc(exp.end || '')}</div>
+                                <div style="font-size: 13px; margin-top: 4px;">${escLines(exp.description || '')}</div>
+                            </div>
+                        `).join('')}
+                    ` : ''}
+
+                    ${projs.length > 0 ? `
+                        <h3 style="font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 4px;">📁 项目经验</h3>
+                        ${projs.map(proj => `
+                            <div style="margin-bottom: 12px;">
+                                <div style="font-weight: 600;">${esc(proj.name || '')} · ${esc(proj.role || '')}</div>
+                                <div style="font-size: 13px; margin-top: 4px;">${escLines(proj.description || '')}</div>
+                                ${proj.contribution ? `<div style="font-size: 13px; color: #555; margin-top: 4px; line-height: 1.7;">${escLines(proj.contribution)}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    ` : ''}
+
+                    ${data.skills ? `
+                        <h3 style="font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 4px;">🛠 技能</h3>
+                        <div style="font-size: 13px; color: #555; line-height: 1.9;">${escLines(data.skills)}</div>
+                    ` : ''}
+
+                    ${data.certificates ? `
+                        <h3 style="font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 4px;">🏆 证书与奖励</h3>
+                        <div style="color: #555;">${escLines(data.certificates)}</div>
+                    ` : ''}
+
+                    ${data.selfEval ? `
+                        <h3 style="font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 4px;">💬 自我评价</h3>
+                        <div style="color: #555; font-size: 13px;">${escLines(data.selfEval)}</div>
+                    ` : ''}
+                </div>
+            `;
+
+            modal.classList.add('show');
+        }
+
+        // ============================================================
+        // 编辑简历
+        // ============================================================
+        async function editResume(resumeId) {
+            try {
+                const resume = await fetchResumeDetail(resumeId);
+                if (!resume) return;
+                // 连同 resumeId 一起带过去，工作台保存时走更新而不是新增
+                localStorage.setItem('resumeData', JSON.stringify(resume.data));
+                localStorage.setItem('resumeId', String(resume.id));
+                window.location.href = './index.html';
+            } catch (error) {
+                console.error('加载简历失败:', error);
+                showMessage('resumesMessage', '网络错误', 'error');
+            }
+        }
+
+        // ============================================================
+        // 删除简历
+        // ============================================================
+        async function deleteResume(resumeId) {
+            if (!confirm('确定要删除这份简历吗？')) return;
+
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${BASE_URL}/api/resumes/${resumeId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const result = await response.json();
+
+                if (response.status === 401) { handleAuthExpired(); return; }
+
+                if (result.success) {
+                    showMessage('resumesMessage', '✅ 简历已删除', 'success');
+                    loadResumes();
+                } else {
+                    showMessage('resumesMessage', '删除失败: ' + (result.error || '未知错误'), 'error');
+                }
+            } catch (error) {
+                console.error('删除简历失败:', error);
+                showMessage('resumesMessage', '网络错误', 'error');
+            }
+        }
+
+        // ============================================================
+        // 切换标签页
+        // ============================================================
+        function switchTab(tabName) {
+            // 隐藏所有标签页
+            document.querySelectorAll('.section').forEach(el => {
+                el.classList.remove('active');
+            });
+
+            // 移除所有侧边栏项的活跃状态
+            document.querySelectorAll('.sidebar-item').forEach(el => {
+                el.classList.remove('active');
+            });
+
+            // 显示选中的标签页
+            const tabMap = {
+                'profile': 'profileTab',
+                'resumes': 'resumesTab',
+                'password': 'passwordTab',
+                'settings': 'settingsTab'
+            };
+
+            document.getElementById(tabMap[tabName]).classList.add('active');
+
+            // 设置侧边栏项为活跃
+            event.target.classList.add('active');
+        }
+
+        // ============================================================
+        // 更新个人信息
+        // ============================================================
+        async function updateProfile(event) {
+            event.preventDefault();
+
+            const token = localStorage.getItem('token');
+            const userData = {
+                name: document.getElementById('displayName').value,
+                phone: document.getElementById('phone').value,
+                bio: document.getElementById('bio').value,
+                education: document.getElementById('education').value,
+                job_title: document.getElementById('jobTitle').value
+            };
+
+            try {
+                const response = await fetch(`${BASE_URL}/api/user/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(userData)
+                });
+
+                const result = await response.json();
+
+                if (response.status === 401) { handleAuthExpired(); return; }
+
+                if (result.success) {
+                    // 更新本地存储
+                    const user = JSON.parse(localStorage.getItem('user'));
+                    Object.assign(user, userData);
+                    localStorage.setItem('user', JSON.stringify(user));
+
+                    showMessage('profileMessage', '✅ 个人信息已更新', 'success');
+                    loadUserInfo();
+                } else {
+                    showMessage('profileMessage', '更新失败: ' + (result.error || '未知错误'), 'error');
+                }
+            } catch (error) {
+                console.error('更新失败:', error);
+                showMessage('profileMessage', '网络错误', 'error');
+            }
+        }
+
+        // ============================================================
+        // 检查密码强度
+        // ============================================================
+        function checkPasswordStrength(password) {
+            const strengthInfo = document.getElementById('passwordStrength');
+            const strengthBar = document.getElementById('strengthBar');
+            const strengthText = document.getElementById('strengthText');
+
+            if (!password) {
+                strengthInfo.classList.remove('show');
+                return;
+            }
+
+            strengthInfo.classList.add('show');
+
+            let strength = 0;
+            if (password.length >= 6) strength++;
+            if (password.length >= 10) strength++;
+            if (/[a-z]/.test(password)) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[!@#$%^&*]/.test(password)) strength++;
+
+            strengthBar.style.width = (strength / 6) * 100 + '%';
+
+            if (strength <= 2) {
+                strengthBar.style.background = 'var(--error)';
+                strengthText.textContent = '密码强度: 弱 ⚠️';
+            } else if (strength <= 4) {
+                strengthBar.style.background = '#faad14';
+                strengthText.textContent = '密码强度: 中等 👍';
+            } else {
+                strengthBar.style.background = 'var(--success)';
+                strengthText.textContent = '密码强度: 强 ✅';
+            }
+        }
+
+        // ============================================================
+        // 修改密码
+        // ============================================================
+        async function updatePassword(event) {
+            event.preventDefault();
+
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const token = localStorage.getItem('token');
+
+            if (newPassword !== confirmPassword) {
+                showMessage('passwordMessage', '新密码和确认密码不一致', 'error');
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                showMessage('passwordMessage', '新密码长度至少 6 位', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${BASE_URL}/api/user/password`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ old_password: oldPassword, new_password: newPassword })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('passwordMessage', '✅ 密码已修改', 'success');
+                    document.getElementById('passwordForm').reset();
+                } else {
+                    showMessage('passwordMessage', result.error || '修改失败', 'error');
+                }
+            } catch (error) {
+                console.error('修改密码失败:', error);
+                showMessage('passwordMessage', '网络错误', 'error');
+            }
+        }
+
+        // ============================================================
+        // 删除账户
+        // ============================================================
+        async function deleteAccount() {
+            const confirmed = confirm('确定要删除账户吗？这个操作无法撤销！');
+            if (!confirmed) return;
+
+            const doubleConfirm = prompt('请输入你的邮箱地址以确认删除:');
+            const user = JSON.parse(localStorage.getItem('user'));
+            
+            if (doubleConfirm !== user.email) {
+                alert('邮箱不匹配，删除已取消');
+                return;
+            }
+
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${BASE_URL}/api/user`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('账户已删除');
+                    // 账户已不存在，直接清理本地登录态回到登录页
+                    localStorage.removeItem('user');
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('hasVisitedHome');
+                    window.location.href = './login.html';
+                } else {
+                    alert('删除失败: ' + (result.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('网络错误');
+            }
+        }
+
+        // ============================================================
+        // 返回主页
+        // ============================================================
+        function goHome() {
+            window.location.href = './index.html';
+        }
+
+        // ============================================================
+        // 退出登录
+        // ============================================================
+        async function logout() {
+            if (!confirm('确定要退出登录吗？')) return;
+            try {
+                // 通知后端吊销令牌
+                await fetch(`${BASE_URL}/api/logout`, { method: 'POST', headers: authHeader() });
+            } catch (e) {
+                console.warn('注销请求失败，仅清理本地登录态', e);
+            }
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+            localStorage.removeItem('hasVisitedHome');
+            window.location.href = './login.html';
+        }
+
+        // ============================================================
+        // 显示消息
+        // ============================================================
+        function showMessage(elementId, message, type) {
+            const msg = document.getElementById(elementId);
+            msg.textContent = message;
+            msg.className = `message show ${type}`;
+            setTimeout(() => {
+                msg.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

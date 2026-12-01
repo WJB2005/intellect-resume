@@ -1,0 +1,3155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>应届生智能简历系统</title>
+    <!--
+    ============================================================
+    文件名：index.html
+    功能：简历系统的前端页面（升级版）
+    技术：纯 HTML + CSS + JavaScript，无外部依赖
+    新增：
+      - 渐变主题 + 毛玻璃卡片 + 动态交互
+      - 表单分区折叠 / 填写进度圆环
+      - 自定义评分 Modal 替代 alert
+      - 一键导出 PDF（window.print）
+      - 入场动画 / 悬浮效果 / 输入框 glow
+    ============================================================
+    -->
+    <style>
+        /* ============================================================
+           CSS 变量 —— 统一管理颜色，改一处全局生效
+           ============================================================ */
+        :root {
+            --gradient-start: #667eea;
+            --gradient-end: #764ba2;
+            --primary: #667eea;
+            --primary-dark: #5a6fd6;
+            --bg: #f0f2f8;
+            --card-bg: rgba(255,255,255,0.85);
+            --text: #2d3047;
+            --text-light: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow: 0 4px 24px rgba(100,80,180,0.08);
+            --shadow-lg: 0 12px 40px rgba(100,80,180,0.12);
+            --radius: 14px;
+            --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        /* ============================================================
+           全局重置 & 背景
+           ============================================================ */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+            background: linear-gradient(135deg, #f0f2f8 0%, #e8ecf4 30%, #f4f0f8 70%, #ece8f4 100%);
+            /* 纯 CSS 点阵纹理 */
+            background-image:
+                radial-gradient(circle, rgba(102,126,234,0.06) 1px, transparent 1px);
+            background-size: 28px 28px;
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ============================================================
+           导航栏 —— 毛玻璃 + 渐变 logo
+           ============================================================ */
+        .navbar {
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 4px 20px rgba(102,126,234,0.06);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar .logo {
+            font-size: 20px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.3px;
+        }
+        .navbar .logo .icon { font-size: 22px; margin-right: 2px; -webkit-text-fill-color: initial; }
+        .nav-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        /* ============================================================
+           通用按钮 —— 渐变 + 悬浮上浮
+           ============================================================ */
+        .btn {
+            padding: 9px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            transition: all var(--transition);
+            position: relative;
+            white-space: nowrap;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(102,126,234,0.3);
+        }
+        .btn-primary:hover { box-shadow: 0 6px 22px rgba(102,126,234,0.45); }
+        .btn-outline {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(8px);
+            color: var(--primary);
+            border: 1.5px solid rgba(102,126,234,0.25);
+        }
+        .btn-outline:hover { background: rgba(102,126,234,0.06); border-color: var(--primary); }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(16,185,129,0.3);
+        }
+        .btn-success:hover { box-shadow: 0 6px 22px rgba(16,185,129,0.45); }
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(245,158,11,0.3);
+        }
+        .btn-warning:hover { box-shadow: 0 6px 22px rgba(245,158,11,0.45); }
+        .btn-pdf {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(220,38,38,0.25);
+        }
+        .btn-pdf:hover { box-shadow: 0 6px 22px rgba(220,38,38,0.4); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* ============================================================
+           照片上传区域
+           ============================================================ */
+        .photo-upload-wrap {
+            display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
+        }
+        .photo-preview-box {
+            width: 72px; height: 96px; border-radius: 10px;
+            border: 2px dashed rgba(102,126,234,0.3);
+            background: rgba(102,126,234,0.03);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; overflow: hidden; cursor: pointer;
+            transition: all var(--transition); position: relative;
+        }
+        .photo-preview-box:hover {
+            border-color: var(--primary); background: rgba(102,126,234,0.06);
+        }
+        .photo-preview-box img {
+            width: 100%; height: 100%; object-fit: cover; border-radius: 8px;
+        }
+        .photo-preview-box .placeholder {
+            font-size: 28px; color: rgba(102,126,234,0.3);
+        }
+        .photo-upload-wrap input[type="file"] { display: none; }
+        .photo-actions { display: flex; flex-direction: column; gap: 8px; }
+        .photo-actions .btn-sm { font-size: 12px; padding: 5px 14px; }
+        .photo-hint { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+        /* 经典模板中的照片 */
+        .resume-paper .r-photo {
+            float: right; width: 80px; height: 106px; border-radius: 6px;
+            object-fit: cover; margin-left: 18px; margin-bottom: 8px;
+            border: 2px solid #eee;
+        }
+        /* 现代模板中的照片 */
+        .resume-paper.template-modern .tm-avatar {
+            width: 88px; height: 116px; border-radius: 8px; object-fit: cover;
+            border: 2px solid rgba(255,255,255,0.3); margin-bottom: 16px; display: block;
+        }
+        /* 精美模板中的照片 */
+        .resume-paper.template-minimal .te-avatar {
+            width: 82px; height: 108px; border-radius: 50%; object-fit: cover;
+            border: 3px solid #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+
+        /* ============================================================
+           模板切换器 —— Tab 风格按钮组
+           ============================================================ */
+        .template-switcher {
+            display: flex; gap: 0; margin-bottom: 18px;
+            background: rgba(102,126,234,0.05);
+            border-radius: 12px; padding: 4px;
+        }
+        .template-tab {
+            flex: 1; padding: 8px 0;
+            border: none; border-radius: 10px;
+            background: transparent; cursor: pointer;
+            font-size: 12.5px; font-weight: 600;
+            color: var(--text-light); letter-spacing: 0.3px;
+            transition: all var(--transition);
+        }
+        .template-tab:hover { color: var(--primary); }
+        .template-tab.active {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: #fff; box-shadow: 0 2px 8px rgba(102,126,234,0.25);
+        }
+
+        /* ============================================================
+           主布局 —— 左右两栏
+           ============================================================ */
+        .main-container {
+            display: flex;
+            gap: 22px;
+            padding: 22px;
+            max-width: 1440px;
+            margin: 0 auto;
+            height: calc(100vh - 86px);
+        }
+
+        /* ============================================================
+           左侧表单面板 —— 毛玻璃卡片
+           ============================================================ */
+        .form-panel {
+            flex: 1.05;
+            overflow-y: auto;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: var(--radius);
+            padding: 26px 28px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255,255,255,0.6);
+            animation: fadeInUp 0.5s ease both;
+        }
+        .form-panel::-webkit-scrollbar { width: 5px; }
+        .form-panel::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.2); border-radius: 10px; }
+
+        /* --- 进度圆环 --- */
+        .progress-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .progress-ring {
+            position: relative;
+            width: 50px; height: 50px;
+            flex-shrink: 0;
+        }
+        .progress-ring svg { transform: rotate(-90deg); width: 50px; height: 50px; }
+        .progress-ring .bg { fill: none; stroke: #e5e7eb; stroke-width: 5; }
+        .progress-ring .fill { fill: none; stroke: url(#grad); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+        .progress-ring .pct {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%,-50%);
+            font-size: 11px; font-weight: 700; color: var(--primary);
+        }
+
+        /* --- 分区标题（可折叠） --- */
+        .section-header {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 15px; font-weight: 700; color: var(--text);
+            padding: 10px 0 8px; margin-bottom: 14px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(135deg, var(--gradient-start), var(--gradient-end)) 1;
+            cursor: pointer; user-select: none;
+            transition: all var(--transition);
+        }
+        .section-header:hover { color: var(--primary); }
+        .section-header .arrow {
+            display: inline-block; font-size: 10px; transition: transform var(--transition);
+        }
+        .section-header.collapsed .arrow { transform: rotate(-90deg); }
+        .section-body { overflow: hidden; transition: max-height 0.4s ease, opacity 0.3s ease; max-height: 2000px; opacity: 1; }
+        .section-body.collapsed { max-height: 0; opacity: 0; margin: 0; padding: 0; }
+
+        /* --- 表单控件 --- */
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block; font-size: 12.5px; font-weight: 600;
+            color: var(--text-light); margin-bottom: 5px; letter-spacing: 0.3px;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-family: inherit;
+            background: rgba(255,255,255,0.7);
+            transition: all var(--transition);
+        }
+        .form-group input:hover,
+        .form-group textarea:hover { border-color: #c4b5e0; }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+            background: #fff;
+        }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+        .form-row { display: flex; gap: 12px; }
+        .form-row .form-group { flex: 1; }
+        .error-message {
+            display: block;
+            font-size: 11px;
+            color: #ef4444;
+            margin-top: 4px;
+            height: 14px;
+        }
+        .form-group input.error,
+        .form-group textarea.error {
+            border-color: #ef4444 !important;
+            background: rgba(239, 68, 68, 0.05) !important;
+        }
+        select {
+            appearance: none; -webkit-appearance: none;
+            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%236b7280'/%3E%3C/svg%3E") no-repeat right 12px center;
+            padding-right: 32px !important;
+        }
+
+        /* --- 动态条目 --- */
+        .item-row {
+            display: flex; gap: 10px; align-items: flex-start;
+            margin-bottom: 12px; padding: 14px;
+            background: rgba(102,126,234,0.03);
+            border: 1px solid rgba(102,126,234,0.08);
+            border-radius: 12px;
+            animation: slideIn 0.35s ease both;
+            transition: all var(--transition);
+        }
+        .item-row:hover {
+            border-color: rgba(102,126,234,0.2);
+            box-shadow: 0 2px 12px rgba(102,126,234,0.06);
+        }
+        .item-row.removing {
+            animation: slideOut 0.25s ease forwards;
+        }
+        .item-row .fields { flex: 1; }
+        .btn-sm {
+            padding: 5px 12px; font-size: 12px; border-radius: 8px;
+            border: 1.5px solid #e5e7eb; cursor: pointer; background: #fff;
+            font-weight: 500; transition: all var(--transition);
+            flex-shrink: 0; margin-top: 2px;
+        }
+        .btn-sm.danger { color: var(--danger); border-color: rgba(239,68,68,0.3); }
+        .btn-sm.danger:hover { background: #fef2f2; border-color: var(--danger); }
+        .btn-sm.primary { color: #fff; border-color: transparent; background: linear-gradient(135deg, #667eea, #764ba2); }
+        .btn-sm.primary:hover { filter: brightness(1.05); }
+        .btn-add {
+            display: block; width: 100%; padding: 10px;
+            border: 2px dashed rgba(102,126,234,0.35);
+            background: rgba(102,126,234,0.03);
+            color: var(--primary); border-radius: 10px;
+            cursor: pointer; font-size: 13px; font-weight: 600;
+            transition: all var(--transition); letter-spacing: 0.3px;
+        }
+        .btn-add:hover { background: rgba(102,126,234,0.08); border-color: var(--primary); transform: translateY(-1px); }
+
+        /* ============================================================
+           右侧预览面板 —— 毛玻璃 + A4纸
+           ============================================================ */
+        .preview-panel {
+            flex: 0.95;
+            overflow-y: auto;
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255,255,255,0.5);
+            padding: 28px 32px;
+            animation: fadeInUp 0.5s 0.1s ease both;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .preview-panel::-webkit-scrollbar { width: 5px; }
+        .preview-panel::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.2); border-radius: 10px; }
+        .preview-label {
+            font-size: 12px; color: var(--text-light); margin-bottom: 16px;
+            letter-spacing: 0.5px; font-weight: 500;
+        }
+        .resume-paper {
+            width: 100%; max-width: min(680px, 100%);
+            background: #fff;
+            padding: 40px;
+            border-radius: 4px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.04);
+            font-size: 14px; line-height: 1.8;
+            transition: transform var(--transition), box-shadow var(--transition);
+        }
+        .resume-paper:hover {
+            transform: scale(1.01);
+            box-shadow: 0 8px 36px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.05);
+        }
+        .resume-paper .r-name { text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 2px; margin-bottom: 6px; }
+        .resume-paper .r-contact { text-align: center; color: var(--text-light); font-size: 12.5px; margin-bottom: 24px; letter-spacing: 0.3px; }
+        .resume-paper .r-section { margin-bottom: 18px; }
+        .resume-paper .r-section-title {
+            font-size: 15px; font-weight: 700; letter-spacing: 1px;
+            border-bottom: 2px solid #333; padding-bottom: 5px; margin-bottom: 10px;
+        }
+        .resume-paper .r-item { margin-bottom: 10px; }
+        .resume-paper .r-item-header { display: flex; justify-content: space-between; font-weight: 600; }
+        .resume-paper .r-item-sub { color: var(--text-light); font-size: 12.5px; }
+        .resume-paper .r-skills { display: flex; flex-wrap: wrap; gap: 7px; }
+        .resume-paper .r-skill-tag {
+            background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.06));
+            padding: 3px 12px; border-radius: 14px; font-size: 12px;
+            font-weight: 500; color: var(--primary);
+            border: 1px solid rgba(102,126,234,0.12);
+            transition: all var(--transition);
+        }
+        .resume-paper .r-skill-tag:hover { transform: scale(1.08); background: rgba(102,126,234,0.15); }
+        /* 技能细化列表：技能名 + 具体掌握内容 */
+        .resume-paper .r-skill-list { display: flex; flex-direction: column; gap: 5px; }
+        .resume-paper .r-skill-line { font-size: 12.5px; line-height: 1.65; color: #555; }
+        .resume-paper .r-skill-line .sk-name { font-weight: 700; color: #333; }
+        /* 项目个人职责 */
+        .resume-paper .cv-contrib { font-size: 13px; color: #444; margin-top: 4px; line-height: 1.75; }
+        .resume-paper .cv-contrib .cv-li { display: flex; gap: 6px; }
+        .resume-paper .cv-contrib .cv-li::before { content: "▸"; color: #667eea; flex-shrink: 0; }
+
+        /* ============================================================
+           模板1：经典 —— 默认样式，无需额外 class
+           ============================================================ */
+
+        /* ============================================================
+           模板2：现代 —— 双栏布局，左侧深色边栏
+           ============================================================ */
+        .resume-paper.template-modern {
+            display: flex; padding: 0; border-radius: 6px; overflow: hidden;
+            max-width: 600px;
+        }
+        .resume-paper.template-modern .tm-sidebar {
+            width: 35%; background: linear-gradient(180deg, #2d3047 0%, #3b3f5c 50%, #4a4f6a 100%);
+            color: #e0e0e0; padding: 36px 22px; font-size: 12px;
+            flex-shrink: 0;
+        }
+        .resume-paper.template-modern .tm-sidebar .tm-name {
+            font-size: 22px; font-weight: 800; color: #fff; letter-spacing: 1px; margin-bottom: 14px;
+        }
+        .resume-paper.template-modern .tm-sidebar .tm-contact-item {
+            margin-bottom: 4px; font-size: 11.5px; line-height: 1.6;
+        }
+        .resume-paper.template-modern .tm-sidebar .tm-sidetitle {
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 2px; color: #a0a4c0;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            margin: 18px 0 8px; padding-bottom: 4px;
+        }
+        .resume-paper.template-modern .tm-sidebar .tm-skill-tag {
+            display: inline-block; background: rgba(255,255,255,0.12);
+            padding: 2px 10px; border-radius: 10px;
+            margin: 2px 4px 2px 0; font-size: 11px; color: #d0d0e0;
+        }
+        .resume-paper.template-modern .tm-sidebar .r-skill-list { display: flex; flex-direction: column; gap: 6px; }
+        .resume-paper.template-modern .tm-sidebar .r-skill-line { font-size: 11px; line-height: 1.6; color: #c8cadb; }
+        .resume-paper.template-modern .tm-sidebar .r-skill-line .sk-name { color: #fff; font-weight: 700; }
+        .resume-paper.template-modern .cv-contrib { font-size: 12px; color: #666; }
+        .resume-paper.template-modern .tm-main {
+            flex: 1; padding: 32px 28px; background: #fff;
+        }
+        .resume-paper.template-modern .tm-main .tm-section { margin-bottom: 16px; }
+        .resume-paper.template-modern .tm-main .tm-section-title {
+            font-size: 13px; font-weight: 700; color: #2d3047;
+            border-left: 3px solid #667eea;
+            padding-left: 10px; margin-bottom: 8px;
+        }
+        .resume-paper.template-modern .tm-main .tm-item { margin-bottom: 8px; font-size: 12.5px; }
+        .resume-paper.template-modern .tm-main .tm-item-header {
+            display: flex; justify-content: space-between; font-weight: 600;
+        }
+        .resume-paper.template-modern .tm-main .tm-item-sub { font-size: 11.5px; color: #888; }
+
+
+        /* ============================================================
+           模板3：精美 —— 圆角卡片 + 时间线布局 + 柔和配色
+           ============================================================ */
+        .resume-paper.template-minimal {
+            padding: 0; max-width: 600px;
+            background: #f8f7f4;
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+        }
+        /* -- 头部区 -- */
+        .resume-paper.template-minimal .te-header {
+            background: linear-gradient(160deg, #f5f3ee 0%, #ede8df 40%, #f9f7f3 100%);
+            padding: 32px 36px 24px; display: flex; align-items: center; gap: 22px;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+        .resume-paper.template-minimal .te-header .te-info { flex: 1; }
+        .resume-paper.template-minimal .te-name {
+            font-size: 24px; font-weight: 700; color: #2c2c2c;
+            letter-spacing: 1px; margin-bottom: 4px;
+        }
+        .resume-paper.template-minimal .te-job {
+            font-size: 13px; color: #8b7355; font-weight: 500;
+            display: inline-block; background: rgba(139,115,85,0.08);
+            padding: 2px 14px; border-radius: 12px; letter-spacing: 0.5px;
+        }
+        .resume-paper.template-minimal .te-contact-row {
+            display: flex; flex-wrap: wrap; gap: 6px 18px;
+            padding: 12px 36px; background: #fff;
+            font-size: 12px; color: #777;
+            border-bottom: 1px solid rgba(0,0,0,0.04);
+        }
+        .resume-paper.template-minimal .te-contact-row span { white-space: nowrap; }
+        /* -- 主体 -- */
+        .resume-paper.template-minimal .te-body {
+            padding: 24px 36px 30px; background: #fff;
+        }
+        .resume-paper.template-minimal .te-section { margin-bottom: 22px; }
+        .resume-paper.template-minimal .te-section-title {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 14px; font-weight: 700; color: #3a3a3a;
+            margin-bottom: 12px; letter-spacing: 0.5px;
+        }
+        .resume-paper.template-minimal .te-section-title::after {
+            content: ''; flex: 1; height: 1px; background: #e8e4dc;
+        }
+        .resume-paper.template-minimal .te-section-title .te-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #c9a96e; flex-shrink: 0;
+        }
+        /* -- 时间线条目 -- */
+        .resume-paper.template-minimal .te-timeline {
+            position: relative; padding-left: 18px;
+            border-left: 2px solid #eee7da;
+        }
+        .resume-paper.template-minimal .te-timeline-item {
+            position: relative; margin-bottom: 14px;
+            padding: 10px 14px; background: #fdfcf9;
+            border-radius: 8px; border: 1px solid rgba(0,0,0,0.04);
+            transition: box-shadow 0.2s;
+        }
+        .resume-paper.template-minimal .te-timeline-item:hover {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        }
+        .resume-paper.template-minimal .te-timeline-item::before {
+            content: ''; position: absolute; left: -24px; top: 16px;
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #c9a96e; border: 2px solid #fff;
+            box-shadow: 0 0 0 1px #c9a96e;
+        }
+        .resume-paper.template-minimal .te-item-header {
+            display: flex; justify-content: space-between; align-items: baseline;
+            font-weight: 600; font-size: 13.5px; color: #3a3a3a;
+        }
+        .resume-paper.template-minimal .te-item-header .te-time {
+            font-weight: 400; font-size: 11.5px; color: #b0a89a; flex-shrink: 0; margin-left: 10px;
+        }
+        .resume-paper.template-minimal .te-item-sub {
+            font-size: 12px; color: #999; margin-top: 2px;
+        }
+        .resume-paper.template-minimal .te-item-desc {
+            font-size: 13px; color: #666; margin-top: 5px; line-height: 1.7;
+        }
+        /* -- 技能标签 -- */
+        .resume-paper.template-minimal .te-skills {
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .resume-paper.template-minimal .te-skill-tag {
+            padding: 3px 14px; font-size: 12px; font-weight: 500;
+            color: #5b5b5b; background: #f8f7f4;
+            border: 1.5px solid #e0dcd2; border-radius: 14px;
+            transition: all 0.2s;
+        }
+        .resume-paper.template-minimal .te-skill-tag:hover {
+            border-color: #c9a96e; color: #8b7355; background: #fdfaf5;
+        }
+        .resume-paper.template-minimal .te-skills .r-skill-list { width: 100%; }
+        .resume-paper.template-minimal .r-skill-line { font-size: 12.5px; color: #5b5b5b; }
+        .resume-paper.template-minimal .r-skill-line .sk-name { color: #4a4a4a; }
+        .resume-paper.template-minimal .cv-contrib { font-size: 13px; color: #666; }
+        /* -- 自我评价/证书 -- */
+        .resume-paper.template-minimal .te-text {
+            font-size: 13px; color: #666; line-height: 1.8;
+            padding: 10px 14px; background: #fdfcf9;
+            border-radius: 8px; border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        /* ============================================================
+           加载遮罩 —— 跳动圆点 + 毛玻璃
+           ============================================================ */
+        .loading-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 200; justify-content: center; align-items: center;
+        }
+        .loading-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+        .loading-box { background: #fff; padding: 34px 44px; border-radius: 18px; text-align: center; box-shadow: var(--shadow-lg); }
+        .loading-dots { display: flex; gap: 7px; justify-content: center; margin-bottom: 14px; }
+        .loading-dots span {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--primary);
+            animation: bounce 1.2s infinite ease-in-out both;
+        }
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        /* ============================================================
+           评分 Modal
+           ============================================================ */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 300; justify-content: center; align-items: center;
+        }
+        .modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+        .modal {
+            background: #fff; border-radius: 20px; padding: 32px;
+            width: 460px; max-width: 92vw; max-height: 82vh; overflow-y: auto;
+            box-shadow: var(--shadow-lg); animation: scaleIn 0.3s ease;
+        }
+        .modal h2 { text-align: center; font-size: 18px; margin-bottom: 20px; }
+        .modal .close-btn {
+            float: right; border: none; background: none; font-size: 22px;
+            cursor: pointer; color: var(--text-light); transition: color var(--transition);
+            line-height: 1; margin-top: -8px; margin-right: -8px;
+        }
+        .modal .close-btn:hover { color: var(--text); }
+        /* 分数大圆 */
+        .score-circle-wrap { display: flex; justify-content: center; margin-bottom: 20px; }
+        .score-circle {
+            position: relative; width: 100px; height: 100px;
+        }
+        .score-circle svg { transform: rotate(-90deg); width: 100px; height: 100px; }
+        .score-circle .bg-ring { fill: none; stroke: #f0f0f0; stroke-width: 8; }
+        .score-circle .val-ring { fill: none; stroke: url(#scoreGrad); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1.2s ease; }
+        .score-circle .big-num {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            font-size: 32px; font-weight: 800;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        /* 维度分数条 */
+        .score-bars { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+        .score-bar-item { display: flex; align-items: center; gap: 10px; }
+        .score-bar-label { width: 72px; font-size: 12.5px; font-weight: 600; color: var(--text-light); text-align: right; flex-shrink: 0; }
+        .score-bar-track { flex: 1; height: 8px; background: #f0f0f0; border-radius: 10px; overflow: hidden; }
+        .score-bar-fill { height: 100%; border-radius: 10px; transition: width 1s ease; }
+        .score-bar-fill.c1 { background: linear-gradient(90deg, #667eea, #764ba2); }
+        .score-bar-fill.c2 { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .score-bar-fill.c3 { background: linear-gradient(90deg, #10b981, #34d399); }
+        .score-bar-val { width: 36px; font-size: 12px; font-weight: 700; color: var(--text); flex-shrink: 0; }
+        /* 建议/亮点 */
+        .modal-section { margin-bottom: 14px; }
+        .modal-section h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+        .modal-section p { font-size: 12.5px; color: var(--text-light); line-height: 1.7; white-space: pre-line; }
+
+        /* ============================================================
+           Toast —— 右上角滑入
+           ============================================================ */
+        .toast {
+            position: fixed; top: 20px; right: 20px;
+            padding: 12px 22px; border-radius: 12px; color: #fff;
+            font-size: 13px; font-weight: 600; z-index: 400;
+            box-shadow: var(--shadow-lg);
+            transform: translateX(120%);
+            animation: toastIn 0.35s ease forwards, toastOut 0.35s 2.7s ease forwards;
+            max-width: 380px;
+        }
+        .toast::after {
+            content: ''; position: absolute; bottom: 0; left: 0; height: 3px;
+            background: rgba(255,255,255,0.5); border-radius: 0 0 12px 12px;
+            animation: toastBar 2.5s linear forwards;
+        }
+        .toast.success { background: linear-gradient(135deg, #10b981, #059669); }
+        .toast.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .toast.warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+
+        /* ============================================================
+           Keyframes 动画
+           ============================================================ */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); max-height: 0; margin: 0; padding: 0; }
+        }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes toastIn {
+            to { transform: translateX(0); }
+        }
+        @keyframes toastOut {
+            to { transform: translateX(120%); }
+        }
+        @keyframes toastBar {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(102,126,234,0.2); }
+            50% { box-shadow: 0 0 0 8px rgba(102,126,234,0); }
+        }
+
+        /* ============================================================
+           JD 匹配标签 & 面试题卡片
+           ============================================================ */
+        .match-tag { display:inline-block; padding:4px 12px; border-radius:14px; font-size:12px; font-weight:500; }
+        .match-tag.green { background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; }
+        .match-tag.red { background:#fef2f2; color:#dc2626; border:1px solid #fecaca; }
+        .question-card {
+            background:#f9fafb; border-radius:12px; padding:14px 16px; margin-bottom:10px;
+            border-left:3px solid #667eea; transition:all 0.2s;
+        }
+        .question-card:hover { background:#f0f2ff; }
+        .question-card .q-type {
+            display:inline-block; font-size:10px; font-weight:700; letter-spacing:1px;
+            padding:2px 8px; border-radius:6px; margin-bottom:6px;
+        }
+        .q-type.tech { background:#eef2ff; color:#4f46e5; }
+        .q-type.behavior { background:#fef3c7; color:#b45309; }
+        .q-type.comprehensive { background:#ecfdf5; color:#059669; }
+        .question-card .q-text { font-size:13.5px; font-weight:600; color:#2d3047; margin-bottom:6px; }
+        .question-card .q-ref { font-size:12px; color:#888; line-height:1.6; }
+
+        /* ============================================================
+           面试对话框
+           ============================================================ */
+        .interview-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.45);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 300; justify-content: center; align-items: center;
+        }
+        .interview-overlay.show { display: flex; animation: fadeIn 0.25s ease; }
+        .interview-modal {
+            background: #fff; border-radius: 18px;
+            width: 520px; max-width: 94vw; max-height: 80vh;
+            display: flex; flex-direction: column;
+            box-shadow: var(--shadow-lg); animation: scaleIn 0.3s ease;
+            overflow: hidden;
+        }
+        /* 顶部标题栏 */
+        .interview-header {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: #fff; padding: 16px 22px; display: flex;
+            justify-content: space-between; align-items: center;
+            flex-shrink: 0;
+        }
+        .interview-header h3 { font-size: 15px; font-weight: 700; }
+        .interview-header .iv-close {
+            background: rgba(255,255,255,0.2); border: none; color: #fff;
+            width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+            font-size: 14px; transition: background 0.2s;
+        }
+        .interview-header .iv-close:hover { background: rgba(255,255,255,0.35); }
+        /* 消息列表 */
+        .interview-messages {
+            flex: 1; overflow-y: auto; padding: 18px 20px;
+            display: flex; flex-direction: column; gap: 12px;
+            min-height: 300px; max-height: 440px;
+            background: #f9fafb;
+        }
+        .interview-messages::-webkit-scrollbar { width: 4px; }
+        .interview-messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 8px; }
+        /* 对话气泡 */
+        .iv-bubble {
+            max-width: 82%; padding: 10px 15px; border-radius: 16px;
+            font-size: 13.5px; line-height: 1.65; animation: slideIn 0.3s ease;
+            word-break: break-word;
+        }
+        .iv-bubble.interviewer {
+            align-self: flex-start; background: #fff; color: var(--text);
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .iv-bubble.candidate {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: #fff; border-bottom-right-radius: 4px;
+        }
+        .iv-bubble .iv-role {
+            font-size: 11px; font-weight: 600; margin-bottom: 3px; opacity: 0.7;
+        }
+        /* 正在输入动画 */
+        .iv-typing {
+            align-self: flex-start; display: flex; gap: 5px; padding: 12px 16px;
+            background: #fff; border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .iv-typing span {
+            width: 7px; height: 7px; background: #bbb; border-radius: 50%;
+            animation: bounce 1.2s infinite ease-in-out both;
+        }
+        .iv-typing span:nth-child(2) { animation-delay: 0.15s; }
+        .iv-typing span:nth-child(3) { animation-delay: 0.3s; }
+        /* 底部输入区 */
+        .interview-input-area {
+            display: flex; gap: 10px; padding: 14px 18px;
+            border-top: 1px solid #eee; background: #fff; flex-shrink: 0;
+        }
+        .interview-input-area textarea {
+            flex: 1; border: 1.5px solid var(--border); border-radius: 12px;
+            padding: 10px 14px; font-size: 13px; font-family: inherit;
+            resize: none; min-height: 44px; max-height: 80px;
+            transition: border-color var(--transition);
+        }
+        .interview-input-area textarea:focus {
+            outline: none; border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.08);
+        }
+        .interview-input-area .btn-send {
+            padding: 0 18px; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: #fff; font-weight: 600; font-size: 13px; cursor: pointer;
+            transition: all var(--transition); flex-shrink: 0;
+        }
+        .interview-input-area .btn-send:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102,126,234,0.3); }
+        .interview-input-area .btn-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .interview-input-area .btn-evaluate {
+            padding: 0 14px; border: 1.5px solid #f59e0b; border-radius: 12px;
+            background: #fff; color: #d97706; font-weight: 600; font-size: 12px; cursor: pointer;
+            transition: all var(--transition); flex-shrink: 0;
+        }
+        .interview-input-area .btn-evaluate:hover { background: #fffbeb; box-shadow: 0 2px 8px rgba(245,158,11,0.2); }
+        .interview-input-area .btn-evaluate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* ============================================================
+           面试评价对话框
+           ============================================================ */
+        .evaluation-modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            z-index: 400; justify-content: center; align-items: center;
+            padding: 20px;
+        }
+        .evaluation-modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+        .evaluation-modal {
+            background: #fff; border-radius: 16px;
+            width: 100%; max-width: 600px; max-height: 85vh;
+            display: flex; flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: scaleIn 0.3s ease;
+            overflow: hidden;
+        }
+        .evaluation-modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 24px; border-bottom: 1px solid #eee;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .evaluation-modal-header h3 { font-size: 18px; font-weight: bold; }
+        .evaluation-modal-close {
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+            font-size: 16px; transition: background 0.2s;
+        }
+        .evaluation-modal-close:hover { background: rgba(255,255,255,0.35); }
+        .evaluation-modal-content {
+            flex: 1; overflow-y: auto; padding: 24px;
+        }
+        .evaluation-modal-footer {
+            padding: 16px 24px; border-top: 1px solid #eee;
+            display: flex; justify-content: flex-end;
+        }
+        .evaluation-header { text-align: center; margin-bottom: 24px; }
+        .evaluation-score { margin-bottom: 12px; }
+        .score-number { font-size: 64px; font-weight: bold; line-height: 1; }
+        .score-label { display: block; font-size: 18px; margin-top: 4px; }
+        .evaluation-title { font-size: 16px; color: #555; line-height: 1.6; }
+        .evaluation-section { margin-bottom: 20px; }
+        .evaluation-section h4 {
+            font-size: 15px; font-weight: 600; margin-bottom: 10px;
+            color: #333; display: flex; align-items: center; gap: 6px;
+        }
+        .evaluation-section ul {
+            list-style: none; padding: 0; margin: 0;
+        }
+        .evaluation-section li {
+            padding: 8px 12px; background: #f8fafc; border-radius: 8px;
+            margin-bottom: 6px; font-size: 13px; color: #555;
+            border-left: 3px solid var(--primary);
+        }
+        .question-review {
+            background: #f8fafc; border-radius: 8px; padding: 12px;
+            margin-bottom: 10px;
+        }
+        .qr-question { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+        .qr-score { font-size: 12px; color: var(--primary); margin-bottom: 6px; }
+        .qr-comment { font-size: 13px; color: #666; line-height: 1.6; }
+
+        /* 结果来源提示：AI 模式 / 本地规则模式 */
+        .mode-hint {
+            display: block; width: fit-content; margin: 0 auto 14px;
+            padding: 3px 12px; border-radius: 12px; font-size: 12px;
+            background: rgba(102,126,234,0.08); color: #667eea;
+        }
+        .mode-hint.ok { background: rgba(16,185,129,0.10); color: #059669; }
+        .mode-hint.warn { background: rgba(245,158,11,0.12); color: #b45309; }
+
+        /* ============================================================
+           岗位研究 / 实习提示 / 项目文件上传
+           ============================================================ */
+        .label-tip { font-weight: 400; color: #999; font-size: 11.5px; }
+        .job-input-row { display: flex; gap: 8px; align-items: center; }
+        .job-input-row input { flex: 1; min-width: 0; }
+        .job-research-status { font-size: 12px; color: var(--text-light); margin-top: 6px; min-height: 16px; }
+        .job-research-status.error { color: #ef4444; }
+
+        .job-profile {
+            margin: 4px 0 14px; padding: 14px 16px; border-radius: 10px;
+            background: rgba(102,126,234,0.05);
+            border: 1px solid rgba(102,126,234,0.15);
+        }
+        .jp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+        .jp-title { font-weight: 700; font-size: 13.5px; color: #4c51bf; }
+        .jp-head .mode-hint { margin: 0; }
+        .jp-summary { font-size: 12.5px; color: #555; line-height: 1.7; margin-bottom: 10px; }
+        .jp-block { margin-bottom: 10px; }
+        .jp-block-title { font-size: 12.5px; font-weight: 600; color: #444; margin-bottom: 6px; }
+        .jp-hint { font-weight: 400; color: #999; font-size: 11.5px; }
+        .jp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .jp-chip {
+            cursor: pointer; padding: 4px 10px; border-radius: 14px; font-size: 12px;
+            background: #fff; border: 1px solid rgba(102,126,234,0.35); color: #4c51bf;
+        }
+        .jp-chip:hover { background: rgba(102,126,234,0.1); }
+        .jp-chip .w { color: #d97706; font-size: 11px; margin-left: 4px; }
+        .jp-duties { margin: 0; padding-left: 18px; font-size: 12px; color: #666; line-height: 1.8; }
+        .jp-sources { font-size: 11.5px; color: #999; line-height: 1.6; }
+        .jp-sources a { color: #667eea; text-decoration: none; }
+
+        .section-tip { font-size: 12px; color: #888; line-height: 1.7; margin-bottom: 10px; }
+        .exp-skill-hints { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .exp-skill-hints:empty { display: none; }
+        .exp-hint-tag {
+            font-size: 11.5px; padding: 3px 9px; border-radius: 12px;
+            background: rgba(16,185,129,0.08); color: #059669;
+            border: 1px solid rgba(16,185,129,0.25);
+        }
+
+        .upload-box {
+            margin-bottom: 12px; padding: 12px 14px; border-radius: 10px;
+            border: 1px dashed rgba(102,126,234,0.45); background: rgba(102,126,234,0.04);
+        }
+        .upload-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .upload-row input[type="file"] { font-size: 12px; max-width: 100%; }
+        .upload-status { font-size: 12px; color: var(--text-light); }
+        .upload-status.error { color: #ef4444; }
+        .upload-tip { font-size: 11.5px; color: #999; line-height: 1.7; margin-top: 6px; }
+        .analyze-result { margin-top: 10px; font-size: 12px; color: #555; line-height: 1.7; }
+        .analyze-result .ar-title { font-weight: 600; margin-bottom: 4px; }
+        .analyze-result .ar-warn { color: #b45309; }
+        .analyze-result .ar-ok { color: #059669; }
+        .item-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+        /* ============================================================
+           响应式（小屏幕）
+           ============================================================ */
+        @media (max-width: 900px) {
+            .main-container { flex-direction: column; height: auto; }
+            .form-panel, .preview-panel { flex: none; }
+            .navbar { flex-wrap: wrap; gap: 10px; }
+            .nav-btns { gap: 6px; }
+            .nav-btns .btn { padding: 7px 13px; font-size: 12px; }
+        }
+
+        /* ============================================================
+           打印样式 —— 导出 PDF 专用
+           只显示简历内容，隐藏所有 UI 元素
+           ============================================================ */
+        @media print {
+            /* 重置背景，避免打印时出现黑底 */
+            body {
+                background: #fff !important;
+                background-image: none !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            /* 隐藏导航栏、表单、按钮、遮罩、toast、模板切换器 */
+            .navbar, .form-panel, .loading-overlay, .modal-overlay, .toast,
+            .preview-label, .template-switcher, .btn { display: none !important; }
+            /* 预览面板变为全宽 */
+            .preview-panel {
+                flex: none; width: 100%; height: auto; overflow: visible;
+                background: #fff; border-radius: 0; box-shadow: none;
+                border: none; backdrop-filter: none; padding: 0;
+            }
+            .main-container { display: block; height: auto; padding: 0; max-width: none; }
+            /* 简历纸张：宽度与屏幕预览一致（680px ≈ 180mm），保证换行位置相同 */
+            .resume-paper {
+                box-shadow: none; border: none;
+                border-radius: 0; transform: none !important;
+                width: 680px; max-width: 680px;
+                padding: 40px; margin: 0 auto;
+            }
+            /* 分页控制：条目不被劈成两半，标题不落在页尾 */
+            .r-item, .tm-item, .te-timeline-item, .cv-li {
+                break-inside: avoid; page-break-inside: avoid;
+            }
+            .r-section-title, .tm-section-title, .te-section-title, .tm-sidetitle {
+                break-after: avoid; page-break-after: avoid;
+            }
+            .resume-paper:hover { transform: none !important; }
+            /* 现代模板：打印时保留双栏和边栏颜色 */
+            .resume-paper.template-modern {
+                display: flex !important; border-radius: 0; max-width: none;
+            }
+            .resume-paper.template-modern .tm-sidebar {
+                background: #2d3047 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            /* 精美模板：打印时保留背景色 */
+            .resume-paper.template-minimal {
+                padding: 0; max-width: none; overflow: visible;
+                background: #f8f7f4 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .resume-paper.template-minimal .te-header {
+                background: #f5f3ee !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .resume-paper.template-minimal .te-contact-row,
+            .resume-paper.template-minimal .te-body {
+                background: #fff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            @page { margin: 15mm; size: A4; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+         顶部导航栏
+         ============================================================ -->
+    <nav class="navbar">
+        <div class="logo">
+            <span class="icon">📄</span>应届生智能简历系统
+        </div>
+        <div class="nav-btns">
+            <button class="btn btn-outline" onclick="resetForm()">🔄 清空重填</button>
+            <button class="btn btn-warning" id="btnScore" onclick="scoreResume()">📊 AI 评分</button>
+            <button class="btn btn-success" id="btnOptimize" onclick="optimizeResume()">✨ AI 优化</button>
+            <button class="btn btn-primary" id="btnGenerate" onclick="generateResume()">🤖 AI 生成</button>
+            <button class="btn btn-pdf" onclick="exportPDF()">📥 导出PDF</button>
+            <button class="btn btn-primary" onclick="openInterview()" style="background:linear-gradient(135deg,#8b5cf6,#6366f1);">🎤 模拟面试</button>
+            <button class="btn btn-outline" onclick="matchJD()">🎯 JD匹配</button>
+            <button class="btn btn-outline" onclick="genQuestions()">📋 面试题</button>
+            <button class="btn btn-outline" onclick="analyzeCompetitiveness()" style="border-color:rgba(245,158,11,0.5);color:#d97706;">🏆 竞争力</button>
+            <div style="width: 1px; height: 24px; background: rgba(102,126,234,0.2); margin: 0 8px;" id="navDivider"></div>
+            <button class="btn btn-outline" id="btnLogin" onclick="window.location.href='./login.html'">🔐 登录</button>
+            <button class="btn btn-primary" id="btnRegister" onclick="window.location.href='./register.html'">📝 注册</button>
+        </div>
+    </nav>
+
+    <!-- ============================================================
+         主内容区
+         ============================================================ -->
+    <div class="main-container">
+
+        <!-- ==================== 左侧：简历表单 ==================== -->
+        <div class="form-panel" id="formPanel">
+
+            <!-- 进度圆环 -->
+            <div class="progress-header">
+                <div class="progress-ring" id="progressRing">
+                    <svg viewBox="0 0 50 50">
+                        <defs>
+                            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#667eea"/>
+                                <stop offset="100%" stop-color="#764ba2"/>
+                            </linearGradient>
+                        </defs>
+                        <circle class="bg" cx="25" cy="25" r="21"/>
+                        <circle class="fill" id="progressFill" cx="25" cy="25" r="21"
+                                stroke-dasharray="131.95" stroke-dashoffset="131.95"/>
+                    </svg>
+                    <span class="pct" id="progressPct">0%</span>
+                </div>
+                <div>
+                    <strong style="font-size:15px;">简历填写进度</strong>
+                    <div style="font-size:11.5px;color:var(--text-light);">完善信息可以获得更好的AI效果</div>
+                </div>
+            </div>
+
+            <!-- 第1部分：基本信息（可折叠） -->
+            <div class="section-header" onclick="toggleSection('secBasic')">
+                <span class="arrow">▼</span> 👤 基本信息
+            </div>
+            <div class="section-body" id="secBasic">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>姓名 *</label>
+                        <input type="text" id="name" placeholder="例：张三">
+                    </div>
+                    <div class="form-group">
+                        <label>求职意向 * <span class="label-tip">（直接输入岗位名称，自动获取岗位要求）</span></label>
+                        <div class="job-input-row">
+                            <input type="text" id="targetJob" maxlength="60"
+                                   placeholder="例：Java开发工程师 / 数据分析师 / 用户运营"
+                                   onblur="maybeResearchJob()">
+                            <button type="button" class="btn-sm" id="btnResearchJob"
+                                    onclick="researchJob(true)">🔍 获取岗位要求</button>
+                        </div>
+                        <div id="jobResearchStatus" class="job-research-status"></div>
+                    </div>
+                </div>
+
+                <!-- 岗位要求面板：搜索/大模型整理结果 -->
+                <div class="job-profile" id="jobProfilePanel" style="display:none;">
+                    <div class="jp-head">
+                        <span class="jp-title">🎯 <span id="jobProfileTitle"></span> · 岗位要求</span>
+                        <span class="mode-hint" id="jobProfileMode"></span>
+                        <button type="button" class="btn-sm" onclick="researchJob(true)">重新获取</button>
+                    </div>
+                    <p class="jp-summary" id="jobProfileSummary"></p>
+
+                    <div class="jp-block">
+                        <div class="jp-block-title">核心技能
+                            <span class="jp-hint">（点击可加入下方「技能」栏，请只添加你确实掌握的）</span>
+                        </div>
+                        <div class="jp-chips" id="jobSkillChips"></div>
+                    </div>
+
+                    <div class="jp-block">
+                        <div class="jp-block-title">常见职责</div>
+                        <ul class="jp-duties" id="jobDuties"></ul>
+                    </div>
+
+                    <div class="jp-sources" id="jobSources"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>手机号</label>
+                        <input type="text" id="phone" placeholder="例：13800138000" pattern="1[3-9]\d{9}" maxlength="11" onblur="validatePhone()" oninput="validatePhone()">
+                        <span id="phoneError" class="error-message"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>邮箱</label>
+                        <input type="text" id="email" placeholder="例：zhangsan@qq.com">
+                    </div>
+                    <div class="form-group">
+                        <label>城市</label>
+                        <input type="text" id="city" placeholder="例：北京">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 证件照上传 -->
+            <div class="section-header" onclick="toggleSection('secPhoto')">
+                <span class="arrow">▼</span> 📷 证件照（选填）
+            </div>
+            <div class="section-body" id="secPhoto">
+                <div class="photo-upload-wrap">
+                    <div class="photo-preview-box" id="photoBox" onclick="document.getElementById('photoInput').click()" title="点击上传证件照">
+                        <span class="placeholder" id="photoPlaceholder">📷</span>
+                        <img id="photoPreview" style="display:none;" alt="证件照预览">
+                    </div>
+                    <div class="photo-actions">
+                        <button class="btn-sm" onclick="document.getElementById('photoInput').click()" type="button">📁 选择照片</button>
+                        <button class="btn-sm danger" onclick="removePhoto()" type="button" id="btnRemovePhoto" style="display:none;">✕ 移除照片</button>
+                        <span class="photo-hint">建议1寸证件照，JPG/PNG</span>
+                    </div>
+                    <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoUpload(event)">
+                </div>
+            </div>
+
+            <!-- 第2部分：教育背景 -->
+            <div class="section-header" onclick="toggleSection('secEdu')">
+                <span class="arrow">▼</span> 🎓 教育背景
+            </div>
+            <div class="section-body" id="secEdu">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>学校名称 *</label>
+                        <input type="text" id="school" placeholder="例：清华大学">
+                    </div>
+                    <div class="form-group">
+                        <label>学历</label>
+                        <select id="degree">
+                            <option value="本科">本科</option>
+                            <option value="硕士">硕士</option>
+                            <option value="博士">博士</option>
+                            <option value="大专">大专</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>专业</label>
+                        <input type="text" id="major" placeholder="例：计算机科学与技术">
+                    </div>
+                    <div class="form-group">
+                        <label>毕业年份</label>
+                        <input type="text" id="gradYear" placeholder="例：2026">
+                    </div>
+                    <div class="form-group">
+                        <label>GPA（选填）</label>
+                        <input type="text" id="gpa" placeholder="例：3.8/4.0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 第3部分：实习经历 -->
+            <div class="section-header" onclick="toggleSection('secExp')">
+                <span class="arrow">▼</span> 💼 实习/工作经历
+            </div>
+            <div class="section-body" id="secExp">
+                <div class="section-tip">
+                    只写你真实做过的内容；<b>没有实习就留空，系统不会替你编造</b>。
+                    填写目标岗位后，这里会显示该岗位常见技能，可作写作提示。
+                </div>
+                <div class="exp-skill-hints" id="expSkillHints"></div>
+                <div id="experienceContainer"></div>
+                <button class="btn-add" onclick="addExperience()">+ 添加一段经历</button>
+            </div>
+
+            <!-- 第4部分：项目经验 -->
+            <div class="section-header" onclick="toggleSection('secProj')">
+                <span class="arrow">▼</span> 📁 项目经验
+            </div>
+            <div class="section-body" id="secProj">
+                <div class="upload-box">
+                    <div class="upload-row">
+                        <input type="file" id="projFile"
+                               accept=".pdf,.docx,.txt,.md,.zip,.py,.java,.js,.ts,.json,.csv,.html,.css,.sql">
+                        <button type="button" class="btn-sm primary" onclick="analyzeProjectFile()">📄 分析并填写</button>
+                        <span class="upload-status" id="projFileStatus"></span>
+                    </div>
+                    <div class="upload-tip">
+                        支持 PDF / Word(.docx) / 文本 / 代码 / zip（≤10MB）。只使用文件里<b>真实出现</b>的技术和内容，
+                        文件里没有的不会写进简历；也可以完全自己填写，上传是可选的。
+                    </div>
+                    <div class="analyze-result" id="projAnalyzeResult" style="display:none;"></div>
+                </div>
+                <div id="projectContainer"></div>
+                <button class="btn-add" onclick="addProject()">+ 添加一个项目</button>
+            </div>
+
+            <!-- 第5部分：技能标签 -->
+            <div class="section-header" onclick="toggleSection('secSkill')">
+                <span class="arrow">▼</span> 🛠 技能 & 其他
+            </div>
+            <div class="section-body" id="secSkill">
+                <div class="form-group">
+                    <label>技能（每行一项，AI 会细化为「技能名：具体掌握内容」）</label>
+                    <textarea id="skills" rows="3" placeholder="例：Python, Java, MySQL&#10;AI 优化后：Python：熟练使用 NumPy/Pandas 进行数据处理，掌握 Flask 开发接口"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>证书、获奖、语言能力等（用逗号分隔）</label>
+                    <input type="text" id="certificates" placeholder="例：CET-6, 蓝桥杯省一等奖, 计算机二级">
+                </div>
+                <div class="form-group">
+                    <label>自我评价（200字以内）</label>
+                    <textarea id="selfEval" rows="3" maxlength="600" placeholder="例：热爱编程，有良好的团队协作能力..."></textarea>
+                </div>
+            </div>
+
+            <!-- JD 输入区（用于 JD 匹配 + 面试题生成） -->
+            <div class="section-header" onclick="toggleSection('secJD')">
+                <span class="arrow">▼</span> 🎯 岗位JD（选填，用于匹配分析）
+            </div>
+            <div class="section-body" id="secJD">
+                <div class="form-group">
+                    <label>粘贴目标岗位的JD（职位描述），AI 会分析你的简历匹配度</label>
+                    <textarea id="jdText" rows="4" maxlength="20000" placeholder="例：负责后端服务开发与维护&#10;要求：熟悉Java、Spring Boot、MySQL&#10;加分项：有Redis、Docker经验&#10;具备良好的沟通能力和团队协作精神"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 右侧：简历预览 ==================== -->
+        <div class="preview-panel" id="previewPanel">
+            <div class="preview-label">📄 简历实时预览</div>
+            <!-- 模板切换器 -->
+            <div class="template-switcher" id="templateSwitcher">
+                <button class="template-tab active" data-template="classic" onclick="switchTemplate('classic')">📋 经典</button>
+                <button class="template-tab" data-template="modern" onclick="switchTemplate('modern')">🎨 现代</button>
+                <button class="template-tab" data-template="minimal" onclick="switchTemplate('minimal')">✨ 精美</button>
+            </div>
+            <div class="resume-paper" id="resumePaper">
+                <p style="text-align:center;color:#bbb;padding:120px 0;font-size:14px;">
+                    👈 请在左侧填写信息<br>这里会实时显示简历效果
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         模拟面试对话框
+         ============================================================ -->
+    <div class="interview-overlay" id="interviewOverlay">
+        <div class="interview-modal">
+            <div class="interview-header">
+                <h3>🎤 AI 模拟面试</h3>
+                <button class="iv-close" onclick="closeInterview()">✕</button>
+            </div>
+            <div class="interview-messages" id="interviewMessages">
+                <!-- 对话气泡由 JS 动态生成 -->
+            </div>
+            <div class="interview-input-area">
+                <textarea id="interviewInput" rows="1" maxlength="2000" placeholder="输入你的回答..."
+                    onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendInterviewMsg();}"></textarea>
+                <button class="btn-send" id="btnInterviewSend" onclick="sendInterviewMsg()">发送</button>
+                <button class="btn-evaluate" id="btnInterviewEvaluate" onclick="evaluateInterview()" style="margin-left: 4px;">📝 结束并评价</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         面试评价结果 Modal
+         ============================================================ -->
+    <div class="evaluation-modal-overlay" id="evaluationModal">
+        <div class="evaluation-modal">
+            <div class="evaluation-modal-header">
+                <h3>📊 面试评价报告</h3>
+                <button class="evaluation-modal-close" onclick="closeEvaluation()">×</button>
+            </div>
+            <div class="evaluation-modal-content" id="evaluationContent">
+            </div>
+            <div class="evaluation-modal-footer">
+                <button class="btn btn-primary" onclick="closeEvaluation()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         JD 匹配结果 Modal
+         ============================================================ -->
+    <div class="modal-overlay" id="jdModalOverlay">
+        <div class="modal" style="width:500px;">
+            <button class="close-btn" onclick="closeJDModal()">✕</button>
+            <h2>🎯 JD 匹配分析</h2>
+            <div class="mode-hint" id="jdModeHint">关键词匹配（本地规则模式）</div>
+            <!-- 匹配度大数字 -->
+            <div style="text-align:center;margin:16px 0;">
+                <span id="jdMatchScore" style="font-size:48px;font-weight:800;background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">0</span>
+                <span style="font-size:16px;color:#999;">/100</span>
+            </div>
+            <!-- 已匹配 -->
+            <div class="modal-section"><h4>✅ 已匹配技能</h4>
+                <div id="jdMatched" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+            <!-- 缺失 -->
+            <div class="modal-section"><h4>⚠️ 缺失技能</h4>
+                <div id="jdMissing" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+            <!-- 建议 -->
+            <div class="modal-section"><h4>💡 修改建议</h4><p id="jdSuggestions" style="font-size:12.5px;color:#666;"></p></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         面试题 Modal
+         ============================================================ -->
+    <div class="modal-overlay" id="questionsModalOverlay">
+        <div class="modal" style="width:560px;max-height:78vh;overflow-y:auto;">
+            <button class="close-btn" onclick="closeQuestionsModal()">✕</button>
+            <h2>📋 高频面试题</h2>
+            <p style="font-size:12px;color:#999;text-align:center;margin-bottom:16px;">基于你的简历生成 · 含参考答案</p>
+            <div id="questionsList"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         竞争力分析 Modal
+         ============================================================ -->
+    <div class="modal-overlay" id="compModalOverlay">
+        <div class="modal" style="width:500px;max-height:82vh;overflow-y:auto;">
+            <button class="close-btn" onclick="closeCompModal()">✕</button>
+            <h2 style="text-align:center;">🏆 简历竞争力分析</h2>
+            <!-- 排名圆环 -->
+            <div class="score-circle-wrap">
+                <div class="score-circle">
+                    <svg viewBox="0 0 100 100">
+                        <circle class="bg-ring" cx="50" cy="50" r="42"/>
+                        <circle class="val-ring" id="compRing" cx="50" cy="50" r="42"
+                                stroke-dasharray="263.89" stroke-dashoffset="263.89"
+                                stroke="url(#compGrad)"/>
+                    </svg>
+                    <span class="big-num" id="compRank">-</span>
+                </div>
+            </div>
+            <p id="compSummary" style="font-size:13px;color:#666;text-align:center;margin-bottom:6px;line-height:1.7;"></p>
+            <div class="mode-hint" id="compModeHint">AI 分析</div>
+            <!-- 五维度分析 -->
+            <div class="score-bars" id="compDimensions"></div>
+            <!-- 优劣 -->
+            <div class="modal-section"><h4>🌟 竞争优势</h4><ul id="compStrengths" style="font-size:12.5px;color:#059669;padding-left:18px;line-height:1.8;"></ul></div>
+            <div class="modal-section"><h4>⚠️ 待提升</h4><ul id="compWeaknesses" style="font-size:12.5px;color:#d97706;padding-left:18px;line-height:1.8;"></ul></div>
+        </div>
+    </div>
+
+    <!-- SVG 渐变（复用） -->
+    <svg style="position:absolute;width:0;height:0;">
+        <defs>
+            <linearGradient id="compGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- ============================================================
+         加载动画遮罩
+         ============================================================ -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-box">
+            <div class="loading-dots">
+                <span></span><span></span><span></span>
+            </div>
+            <p id="loadingText" style="font-size:14px;color:var(--text-light);">AI 正在处理中...</p>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         评分结果 Modal
+         ============================================================ -->
+    <div class="modal-overlay" id="scoreModalOverlay">
+        <div class="modal" id="scoreModal">
+            <button class="close-btn" onclick="closeScoreModal()">✕</button>
+            <h2>📊 简历评分报告</h2>
+            <div class="mode-hint" id="scoreModeHint">AI 评分</div>
+            <!-- SVG 渐变定义 -->
+            <svg style="position:absolute;width:0;height:0;">
+                <defs>
+                    <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#667eea"/>
+                        <stop offset="100%" stop-color="#764ba2"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            <div class="score-circle-wrap">
+                <div class="score-circle">
+                    <svg viewBox="0 0 100 100">
+                        <circle class="bg-ring" cx="50" cy="50" r="42"/>
+                        <circle class="val-ring" id="scoreRing" cx="50" cy="50" r="42"
+                                stroke-dasharray="263.89" stroke-dashoffset="263.89"/>
+                    </svg>
+                    <span class="big-num" id="scoreBigNum">0</span>
+                </div>
+            </div>
+            <div class="score-bars">
+                <div class="score-bar-item">
+                    <span class="score-bar-label">内容完整度</span>
+                    <div class="score-bar-track"><div class="score-bar-fill c1" id="barContent" style="width:0%"></div></div>
+                    <span class="score-bar-val" id="valContent">0</span>
+                </div>
+                <div class="score-bar-item">
+                    <span class="score-bar-label">岗位匹配度</span>
+                    <div class="score-bar-track"><div class="score-bar-fill c2" id="barMatch" style="width:0%"></div></div>
+                    <span class="score-bar-val" id="valMatch">0</span>
+                </div>
+                <div class="score-bar-item">
+                    <span class="score-bar-label">表达专业度</span>
+                    <div class="score-bar-track"><div class="score-bar-fill c3" id="barExpr" style="width:0%"></div></div>
+                    <span class="score-bar-val" id="valExpr">0</span>
+                </div>
+            </div>
+            <div class="modal-section">
+                <h4>💡 改进建议</h4>
+                <p id="modalSuggestions">-</p>
+            </div>
+            <div class="modal-section">
+                <h4>🌟 亮点分析</h4>
+                <p id="modalHighlights">-</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         JavaScript 逻辑
+         ============================================================ -->
+    <script>
+        // ============================================================
+        // 第0部分：通用工具
+        // ============================================================
+        // 后端地址：部署/正常运行用同源地址；直接双击 html 打开时回退到本地端口
+        const BASE_URL = location.protocol === 'file:' ? 'http://127.0.0.1:5001' : location.origin;
+
+        // HTML 转义：所有用户输入 / AI 输出在进入 innerHTML 前都必须过一遍
+        const esc = (s) => String(s ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+        // 先转义再把换行变成 <br>
+        const escLines = (s) => esc(s).replace(/\n/g, '<br>');
+
+        // 只接受图片 data URL，防止有人往 src 属性里塞东西
+        const safePhoto = (s) => /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
+
+        function debounce(fn, wait) {
+            let timer = null;
+            const wrapped = (...args) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => fn(...args), wait);
+            };
+            wrapped.cancel = () => clearTimeout(timer);
+            return wrapped;
+        }
+
+        // 证件照 base64 只留在本地，绝不发给大模型
+        function stripPhotoData(data) {
+            const { photo, ...rest } = data || {};
+            return rest;
+        }
+
+        function authHeader() {
+            const token = localStorage.getItem('token');
+            return token ? { 'Authorization': `Bearer ${token}` } : {};
+        }
+
+        function handleAuthExpired() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            showToast('登录已过期，请重新登录', 'warning');
+            setTimeout(() => { window.location.href = './login.html'; }, 900);
+        }
+
+        // ============================================================
+        // 第1部分：后端 API 地址配置（见上方 BASE_URL）
+        // ============================================================
+
+        // ============================================================
+        // 照片数据（base64 格式，直接存浏览器内存）
+        // ============================================================
+        let photoData = ''; // 存储 base64 图片数据
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+                showToast('请选择 PNG / JPG / WEBP 格式的图片', 'error');
+                return;
+            }
+            // 限制文件大小 5MB
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('照片文件不能超过 5MB', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                photoData = e.target.result; // base64 data URL
+                const img = document.getElementById('photoPreview');
+                img.src = photoData;
+                img.style.display = 'block';
+                document.getElementById('photoPlaceholder').style.display = 'none';
+                document.getElementById('btnRemovePhoto').style.display = '';
+                updatePreview();
+                updateProgress();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto() {
+            photoData = '';
+            document.getElementById('photoPreview').style.display = 'none';
+            document.getElementById('photoPlaceholder').style.display = '';
+            document.getElementById('btnRemovePhoto').style.display = 'none';
+            document.getElementById('photoInput').value = '';
+            updatePreview();
+            updateProgress();
+        }
+
+        // ============================================================
+        // 第2部分：初始化
+        // ============================================================
+        // 当前正在编辑的已保存简历 id；有值时保存走 PUT 更新而不是新增
+        let currentResumeId = null;
+        const DRAFT_KEY = 'resumeDraft';
+
+        const refreshPreview = debounce(() => {
+            updatePreview();
+            updateProgress();
+        }, 120);
+        const saveDraftDebounced = debounce(saveDraft, 800);
+
+        function saveDraft() {
+            try {
+                if (!document.getElementById('name')?.value.trim()) return;
+                localStorage.setItem(DRAFT_KEY, JSON.stringify({
+                    data: stripPhotoData(collectFormData()),
+                    resumeId: currentResumeId,
+                    savedAt: Date.now()
+                }));
+            } catch (e) {
+                console.warn('草稿保存失败（可能是浏览器存储已满）', e);
+            }
+        }
+
+        function restoreDraftIfAny() {
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw) return false;
+            try {
+                const draft = JSON.parse(raw);
+                if (!draft || !draft.data) return false;
+                const when = new Date(draft.savedAt || Date.now()).toLocaleString('zh-CN');
+                if (!confirm(`检测到 ${when} 的未保存草稿，是否恢复？\n（选择"取消"将丢弃该草稿）`)) {
+                    localStorage.removeItem(DRAFT_KEY);
+                    return false;
+                }
+                fillFormWithData(draft.data);
+                currentResumeId = draft.resumeId || null;
+                updatePreview();
+                updateProgress();
+                showToast('📄 已恢复上次编辑的草稿', 'success');
+                return true;
+            } catch (e) {
+                console.error('草稿解析失败:', e);
+                return false;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            addExperience();
+            addProject();
+            document.getElementById('formPanel').addEventListener('input', () => {
+                refreshPreview();
+                saveDraftDebounced();
+            });
+            updateProgress();
+
+            const resumeData = localStorage.getItem('resumeData');
+            if (resumeData) {
+                try {
+                    const data = JSON.parse(resumeData);
+                    fillFormWithData(data);
+                    currentResumeId = Number(localStorage.getItem('resumeId')) || null;
+                    localStorage.removeItem('resumeData');
+                    localStorage.removeItem('resumeId');
+                    updatePreview();
+                    updateProgress();
+                    showToast('📄 已加载历史简历', 'success');
+                } catch (e) {
+                    console.error('解析简历数据失败:', e);
+                }
+            } else {
+                restoreDraftIfAny();
+            }
+        });
+
+        // ============================================================
+        // 第3部分：分区折叠/展开
+        // ============================================================
+        function toggleSection(id) {
+            const body = document.getElementById(id);
+            const header = body.previousElementSibling;
+            body.classList.toggle('collapsed');
+            header.classList.toggle('collapsed');
+        }
+
+        // ============================================================
+        // 第4部分：进度圆环
+        // ============================================================
+        function updateProgress() {
+            const fields = ['name','targetJob','phone','email','city','school','major','gradYear','gpa','skills','selfEval','certificates'];
+            // 统计已填写的基本字段
+            let filled = 0;
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.value && el.value.trim()) filled++;
+            });
+            // 统计照片
+            if (photoData) filled += 1;
+            // 统计实习经历
+            document.querySelectorAll('#experienceContainer .item-row').forEach(row => {
+                const v = row.querySelector('.exp-company')?.value?.trim()
+                    || row.querySelector('.exp-role')?.value?.trim()
+                    || row.querySelector('.exp-desc')?.value?.trim();
+                if (v) filled += 1.5;
+            });
+            // 统计项目经验
+            document.querySelectorAll('#projectContainer .item-row').forEach(row => {
+                const v = row.querySelector('.proj-name')?.value?.trim()
+                    || row.querySelector('.proj-desc')?.value?.trim()
+                    || row.querySelector('.proj-contribution')?.value?.trim();
+                if (v) filled += 1.5;
+            });
+            const maxScore = fields.length + 7; // extra: 经历+项目 6分 + 照片 1分
+            const pct = Math.round(Math.min(100, (filled / maxScore) * 100));
+
+            // 更新圆环
+            const circumference = 131.95;
+            const offset = circumference - (pct / 100) * circumference;
+            document.getElementById('progressFill').style.strokeDashoffset = offset;
+            document.getElementById('progressPct').textContent = pct + '%';
+        }
+
+        // ============================================================
+        // 第5部分：动态添加/删除 实习经历
+        // ============================================================
+        let expCounter = 0;
+        function addExperience() {
+            expCounter++;
+            const container = document.getElementById('experienceContainer');
+            const div = document.createElement('div');
+            div.className = 'item-row';
+            div.id = 'exp-' + expCounter;
+            div.innerHTML = `
+                <div class="fields">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>公司/机构名称</label>
+                            <input type="text" class="exp-company" placeholder="例：阿里巴巴">
+                        </div>
+                        <div class="form-group">
+                            <label>职位</label>
+                            <input type="text" class="exp-role" placeholder="例：Java开发实习生">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>开始时间</label>
+                            <input type="text" class="exp-start" placeholder="例：2025.06">
+                        </div>
+                        <div class="form-group">
+                            <label>结束时间</label>
+                            <input type="text" class="exp-end" placeholder="例：2025.09">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>工作内容（只写你真实做过的事：做了什么、用了什么技术、结果如何）</label>
+                        <textarea class="exp-desc" rows="2" placeholder="例：负责订单模块接口开发，使用 Spring Boot + MySQL，优化后接口耗时从 300ms 降到 80ms"></textarea>
+                    </div>
+                    <div class="item-actions">
+                        <button type="button" class="btn-sm" onclick="insertSkillHint('exp-${expCounter}')">💡 插入岗位技能提示</button>
+                        <button type="button" class="btn-sm" onclick="polishExperience('exp-${expCounter}', this)">✨ 润色（不改事实）</button>
+                    </div>
+                </div>
+                <button class="btn-sm danger" onclick="removeItem('exp-${expCounter}')">✕ 删除</button>
+            `;
+            container.appendChild(div);
+        }
+
+        // ============================================================
+        // 第6部分：动态添加/删除 项目经验
+        // ============================================================
+        let projCounter = 0;
+        function addProject() {
+            projCounter++;
+            const container = document.getElementById('projectContainer');
+            const div = document.createElement('div');
+            div.className = 'item-row';
+            div.id = 'proj-' + projCounter;
+            div.innerHTML = `
+                <div class="fields">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>项目名称</label>
+                            <input type="text" class="proj-name" placeholder="例：校园二手交易平台">
+                        </div>
+                        <div class="form-group">
+                            <label>担任角色</label>
+                            <input type="text" class="proj-role" placeholder="例：项目负责人 / 后端开发 / 独自完成">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>项目简介（用了什么技术、实现了什么功能、解决了什么问题）</label>
+                        <textarea class="proj-desc" rows="2" placeholder="例：基于Spring Boot + Vue开发的校园二手交易平台，实现了用户认证、商品发布、在线聊天等功能，日活500+"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>个人职责 / 主要工作（可留空；上传项目文件后会按文件内容填写，也可以自己写）</label>
+                        <textarea class="proj-contribution" rows="2" placeholder="例：负责用户认证与商品模块接口开发；使用Redis缓存热点数据（只写你真实负责的部分）"></textarea>
+                    </div>
+                </div>
+                <button class="btn-sm danger" onclick="removeItem('proj-${projCounter}')">✕ 删除</button>
+            `;
+            container.appendChild(div);
+        }
+
+        // ============================================================
+        // 第7部分：删除条目（带动画）
+        // ============================================================
+        function removeItem(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.add('removing');
+                setTimeout(() => {
+                    el.remove();
+                    updatePreview();
+                    updateProgress();
+                }, 250);
+            }
+        }
+
+        // ============================================================
+        // 第8部分：收集表单数据
+        // ============================================================
+        function collectFormData() {
+            const data = {
+                name: document.getElementById('name').value.trim(),
+                targetJob: document.getElementById('targetJob').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                city: document.getElementById('city').value.trim(),
+                school: document.getElementById('school').value.trim(),
+                degree: document.getElementById('degree').value,
+                major: document.getElementById('major').value.trim(),
+                gradYear: document.getElementById('gradYear').value.trim(),
+                gpa: document.getElementById('gpa').value.trim(),
+                skills: document.getElementById('skills').value.trim(),
+                selfEval: document.getElementById('selfEval').value.trim(),
+                certificates: document.getElementById('certificates').value.trim(),
+                photo: photoData,  // 证件照 base64
+                experiences: [],
+                projects: []
+            };
+            document.querySelectorAll('#experienceContainer .item-row').forEach(row => {
+                data.experiences.push({
+                    company: row.querySelector('.exp-company')?.value?.trim() || '',
+                    role: row.querySelector('.exp-role')?.value?.trim() || '',
+                    start: row.querySelector('.exp-start')?.value?.trim() || '',
+                    end: row.querySelector('.exp-end')?.value?.trim() || '',
+                    description: row.querySelector('.exp-desc')?.value?.trim() || ''
+                });
+            });
+            document.querySelectorAll('#projectContainer .item-row').forEach(row => {
+                data.projects.push({
+                    name: row.querySelector('.proj-name')?.value?.trim() || '',
+                    role: row.querySelector('.proj-role')?.value?.trim() || '',
+                    description: row.querySelector('.proj-desc')?.value?.trim() || '',
+                    contribution: row.querySelector('.proj-contribution')?.value?.trim() || ''
+                });
+            });
+            return data;
+        }
+
+        // ============================================================
+        // 第8.5部分：岗位要求研究（输入岗位 → 联网/知识库整理）
+        // ============================================================
+        let currentJobProfile = null;
+        let lastResearchedJob = '';
+
+        function setJobStatus(text, isError) {
+            const el = document.getElementById('jobResearchStatus');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'job-research-status' + (isError ? ' error' : '');
+        }
+
+        function maybeResearchJob() {
+            const title = document.getElementById('targetJob').value.trim();
+            if (!title || title === lastResearchedJob) return;
+            researchJob(false);
+        }
+
+        async function researchJob(force) {
+            const title = document.getElementById('targetJob').value.trim();
+            if (!title) {
+                showToast('请先填写目标岗位', 'warning');
+                return;
+            }
+            const btn = document.getElementById('btnResearchJob');
+            if (btn) btn.disabled = true;
+            setJobStatus('正在搜索该岗位要求...');
+
+            try {
+                const resp = await fetch(BASE_URL + '/api/job-research', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...authHeader() },
+                    body: JSON.stringify({ jobTitle: title, force: !!force })
+                });
+                const result = await resp.json().catch(() => null);
+                if (!result || !result.success) {
+                    setJobStatus((result && result.error) || '获取岗位要求失败', true);
+                    return;
+                }
+                currentJobProfile = result.data;
+                lastResearchedJob = title;
+                renderJobProfile(result.data, result.hints || []);
+                setJobStatus('');
+            } catch (err) {
+                console.error('岗位研究失败:', err);
+                setJobStatus('网络错误，未能获取岗位要求', true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function renderJobProfile(profile, hints) {
+            const panel = document.getElementById('jobProfilePanel');
+            if (!panel) return;
+            panel.style.display = 'block';
+
+            document.getElementById('jobProfileTitle').textContent = profile.jobTitle || '';
+            const modeEl = document.getElementById('jobProfileMode');
+            const modeText = profile.modeText
+                || (profile.mode === 'web' ? '联网搜索 + AI 整理'
+                    : profile.mode === 'knowledge' ? 'AI 知识库（未联网）' : '本地岗位技能库');
+            modeEl.textContent = modeText;
+            modeEl.className = 'mode-hint ' + (profile.mode === 'local' ? 'warn' : 'ok');
+
+            document.getElementById('jobProfileSummary').textContent = profile.summary || '';
+
+            const chips = document.getElementById('jobSkillChips');
+            chips.innerHTML = '';
+            (profile.skills || []).forEach(skill => {
+                const chip = document.createElement('span');
+                chip.className = 'jp-chip';
+                chip.title = skill.detail || '';
+                chip.innerHTML = `${esc(skill.name)}${skill.weight ? `<span class="w">${esc(skill.weight)}</span>` : ''}`;
+                chip.onclick = () => addSkillToResume(skill.name, skill.detail);
+                chips.appendChild(chip);
+            });
+
+            const duties = document.getElementById('jobDuties');
+            duties.innerHTML = (profile.responsibilities || [])
+                .map(item => `<li>${esc(item)}</li>`).join('') || '<li>暂无</li>';
+
+            const sources = document.getElementById('jobSources');
+            if (profile.sources && profile.sources.length) {
+                sources.innerHTML = '参考来源：' + profile.sources.map(item => item.url
+                    ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.title || item.url)}</a>`
+                    : esc(item.title || '')).join(' · ');
+            } else {
+                sources.textContent = profile.mode === 'local' ? '未联网：使用内置岗位技能库' : '';
+            }
+
+            renderExpSkillHints(profile, hints);
+        }
+
+        function renderExpSkillHints(profile, hints) {
+            const box = document.getElementById('expSkillHints');
+            if (!box) return;
+            const items = (hints && hints.length) ? hints
+                : (profile.skills || []).map(s => ({ name: s.name, detail: s.detail, weight: s.weight }));
+            box.innerHTML = items.slice(0, 8).map(item =>
+                `<span class="exp-hint-tag" title="${esc(item.hint || item.detail || '')}">${esc(item.name)}${item.weight === '加分' ? '（加分）' : ''}</span>`
+            ).join('');
+        }
+
+        function addSkillToResume(name, detail) {
+            if (!name) return;
+            const area = document.getElementById('skills');
+            const current = area.value.trim();
+            const exists = current.split(/[\n,，;；]/)
+                .some(item => item.split(/[：:]/)[0].trim().toLowerCase() === String(name).toLowerCase());
+            if (exists) {
+                showToast(`技能栏里已经有「${name}」了`, 'warning');
+                return;
+            }
+            const line = detail ? `${name}：${detail}` : name;
+            area.value = current ? current + '\n' + line : line;
+            refreshPreview();
+            saveDraftDebounced();
+            showToast(`已加入「${name}」，请确认你确实掌握这项技能`, 'success');
+        }
+
+        function jobSkillsForRequest() {
+            return ((currentJobProfile && currentJobProfile.skills) || []).map(s => s.name);
+        }
+
+        // ============================================================
+        // 第8.6部分：实习经历的"技能提示"和"只改措辞"的润色
+        // ============================================================
+        function insertSkillHint(expId) {
+            const row = document.getElementById(expId);
+            if (!row) return;
+            const textarea = row.querySelector('.exp-desc');
+            const skills = ((currentJobProfile && currentJobProfile.skills) || []).slice(0, 5);
+            if (!skills.length) {
+                showToast('请先在上方获取目标岗位要求', 'warning');
+                return;
+            }
+            if (!confirm('将插入该岗位常见技能作为写作提示。\n这些只是参考项，不是你的真实经历，插入后请改成你实际做过的内容，并删除提示行。\n\n确定插入吗？')) {
+                return;
+            }
+            const block = [
+                '',
+                '【岗位技能参考，请改成你真实做过的内容后删除本行】',
+                ...skills.map(s => `- ${s.name}：${s.detail || '如果做过，写清做了什么、怎么用、结果如何'}`)
+            ].join('\n');
+            textarea.value = (textarea.value.trim() ? textarea.value.trimEnd() : '') + block;
+            textarea.focus();
+            refreshPreview();
+            saveDraftDebounced();
+        }
+
+        async function polishExperience(expId, button) {
+            const row = document.getElementById(expId);
+            if (!row) return;
+            const textarea = row.querySelector('.exp-desc');
+            const text = textarea.value.trim();
+            if (!text) {
+                showToast('请先写一点真实内容再润色', 'warning');
+                return;
+            }
+            if (button) button.disabled = true;
+            try {
+                const resp = await fetch(BASE_URL + '/api/experience/polish', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...authHeader() },
+                    body: JSON.stringify({
+                        text: text,
+                        jobTitle: document.getElementById('targetJob').value.trim(),
+                        skills: jobSkillsForRequest()
+                    })
+                });
+                const result = await resp.json().catch(() => null);
+                if (!result || !result.success) {
+                    showToast((result && result.error) || '润色失败', 'error');
+                    return;
+                }
+                textarea.value = result.data.text;
+                refreshPreview();
+                saveDraftDebounced();
+                if (result.mode === 'llm') {
+                    showToast('已润色，未添加原文没有的内容', 'success');
+                } else {
+                    showToast(result.data.notice || '未做改写，已保留原文', 'warning');
+                }
+            } catch (err) {
+                console.error('润色失败:', err);
+                showToast('网络错误，请稍后再试', 'error');
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
+        // ============================================================
+        // 第8.7部分：项目文件上传 → 分析 → 只按文件内容填写
+        // ============================================================
+        async function analyzeProjectFile() {
+            const input = document.getElementById('projFile');
+            const status = document.getElementById('projFileStatus');
+            const resultBox = document.getElementById('projAnalyzeResult');
+            const file = input.files && input.files[0];
+
+            if (!file) {
+                showToast('请先选择一个项目文件', 'warning');
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('文件不能超过 10MB', 'error');
+                return;
+            }
+
+            const button = document.querySelector('.upload-box .btn-sm.primary');
+            if (button) button.disabled = true;
+            status.className = 'upload-status';
+            status.textContent = '正在解析文件并分析...';
+            resultBox.style.display = 'none';
+
+            const form = new FormData();
+            form.append('file', file);
+            form.append('jobTitle', document.getElementById('targetJob').value.trim());
+            form.append('jobSkills', JSON.stringify(jobSkillsForRequest()));
+
+            try {
+                const resp = await fetch(BASE_URL + '/api/project/analyze', {
+                    method: 'POST',
+                    headers: authHeader(),
+                    body: form
+                });
+                const result = await resp.json().catch(() => null);
+                if (!result || !result.success) {
+                    status.className = 'upload-status error';
+                    status.textContent = (result && result.error) || '分析失败';
+                    return;
+                }
+
+                fillProjectFromAnalysis(result.data);
+                renderAnalyzeResult(result.data);
+                status.className = 'upload-status';
+                status.textContent = '分析完成，已填入项目经验（请核对后保存）';
+                if (result.mode === 'llm') {
+                    showToast('已按文件内容填写项目经验', 'success');
+                } else {
+                    showToast('AI 未启用，已用规则从文件中提取内容', 'warning');
+                }
+            } catch (err) {
+                console.error('项目文件分析失败:', err);
+                status.className = 'upload-status error';
+                status.textContent = '网络错误，请稍后重试';
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
+        function fillProjectFromAnalysis(data) {
+            const container = document.getElementById('projectContainer');
+            let row = container.querySelector('.item-row');
+            if (!row) {
+                addProject();
+                row = container.querySelector('.item-row');
+            }
+            if (!row) return;
+
+            const project = data.project || {};
+            row.querySelector('.proj-name').value = project.name || '';
+            row.querySelector('.proj-desc').value = project.description || '';
+            row.querySelector('.proj-contribution').value = project.contribution || '';
+
+            refreshPreview();
+            saveDraftDebounced();
+        }
+
+        function renderAnalyzeResult(data) {
+            const box = document.getElementById('projAnalyzeResult');
+            if (!box) return;
+            const warnings = data.warnings || [];
+            const matched = (data.matchedSkills || []).map(esc).join('、') || '暂无';
+            const missing = (data.missingSkills || []).map(esc).join('、') || '无';
+            const tech = (data.tech || []).map(esc).join('、') || '未识别到';
+
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div class="ar-title">解析结果：${esc(data.fileName || '')}（${Number(data.charCount) || 0} 字）</div>
+                <div>识别到的技术：${tech}</div>
+                <div class="ar-ok">匹配岗位技能：${matched}</div>
+                <div class="ar-warn">岗位要求但文件里没有：${missing}</div>
+                ${warnings.map(item => `<div class="ar-warn">⚠ ${esc(item)}</div>`).join('')}
+                <div style="margin-top:4px;color:#999;">已填入上方第一个项目；内容只来自你的文件，请核对后再保存。</div>
+            `;
+        }
+
+        // ============================================================
+        // 第9部分：模板切换 & 简历预览渲染
+        // 三套模板：经典(classic) / 现代(modern) / 精美(minimal)
+        // ============================================================
+        let currentTemplate = 'classic';
+
+        function switchTemplate(name) {
+            currentTemplate = name;
+            // 更新按钮激活状态
+            document.querySelectorAll('.template-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.template === name);
+            });
+            // 先清空 paper 的模板 class
+            const paper = document.getElementById('resumePaper');
+            paper.classList.remove('template-modern', 'template-minimal');
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const d = collectFormData();
+            const paper = document.getElementById('resumePaper');
+            if (!d.name && !d.school && !d.targetJob && !d.photo) {
+                paper.innerHTML = '<p style="text-align:center;color:#bbb;padding:120px 0;font-size:14px;">👈 请在左侧填写信息<br>这里会实时显示简历效果</p>';
+                paper.classList.remove('template-modern', 'template-minimal');
+                return;
+            }
+            // 根据当前模板调用对应渲染函数
+            if (currentTemplate === 'modern') {
+                paper.classList.add('template-modern');
+                paper.classList.remove('template-minimal');
+                paper.innerHTML = renderModern(d);
+            } else if (currentTemplate === 'minimal') {
+                paper.classList.add('template-minimal');
+                paper.classList.remove('template-modern');
+                paper.innerHTML = renderMinimal(d);
+            } else {
+                paper.classList.remove('template-modern', 'template-minimal');
+                paper.innerHTML = renderClassic(d);
+            }
+        }
+
+        // ---------- 通用渲染辅助 ----------
+        // 解析技能：支持"每行一项：技能名：具体内容"，兼容旧的逗号分隔
+        function parseSkillItems(str) {
+            if (!str) return [];
+            const lines = String(str).split(/[\n;；]+/).map(s => s.trim()).filter(Boolean);
+            const items = [];
+            lines.forEach(line => {
+                // 兼容多个技能挤在一行、用逗号分隔的情况
+                const parts = line.split(/[，,](?=[^，,：:]{1,14}[：:])/).map(s => s.trim()).filter(Boolean);
+                parts.forEach(part => {
+                    if (part.includes('：') || part.includes(':')) {
+                        items.push(part);
+                    } else {
+                        part.split(/[,，]/).map(s => s.trim()).filter(Boolean).forEach(s => items.push(s));
+                    }
+                });
+            });
+            return items;
+        }
+
+        function renderSkillList(str) {
+            const items = parseSkillItems(str);
+            if (!items.length) return '';
+            let h = '<div class="r-skill-list">';
+            items.forEach(item => {
+                const m = item.match(/^([^：:]{1,24})[：:]\s*([\s\S]+)$/);
+                if (m) {
+                    h += `<div class="r-skill-line"><span class="sk-name">${esc(m[1])}：</span>${esc(m[2])}</div>`;
+                } else {
+                    h += `<div class="r-skill-line">${esc(item)}</div>`;
+                }
+            });
+            h += '</div>';
+            return h;
+        }
+
+        // 项目个人职责：按换行/分号拆成条目
+        function renderContribution(str) {
+            if (!str) return '';
+            const items = String(str).split(/\n+|；|;/).map(s => s.replace(/^[•·\-\*]\s*/, '').trim()).filter(Boolean);
+            if (!items.length) return '';
+            let h = '<div class="cv-contrib">';
+            items.forEach(i => { h += `<div class="cv-li">${esc(i)}</div>`; });
+            h += '</div>';
+            return h;
+        }
+
+        // ---------- 模板1：经典 ----------
+        function renderClassic(d) {
+            let h = '';
+            // 照片（右上角浮动）
+            const photo = safePhoto(d.photo);
+            if (photo) h += `<img src="${photo}" class="r-photo" alt="证件照">`;
+            h += `<div class="r-name">${esc(d.name || '您的姓名')}</div>`;
+            h += `<div class="r-contact">`;
+            const parts = [];
+            if (d.targetJob) parts.push(`🎯 ${esc(d.targetJob)}`);
+            if (d.phone) parts.push(`📱 ${esc(d.phone)}`);
+            if (d.email) parts.push(`📧 ${esc(d.email)}`);
+            if (d.city) parts.push(`📍 ${esc(d.city)}`);
+            h += parts.join(' ｜ ') + '</div>';
+            if (d.school || d.major) {
+                h += `<div class="r-section"><div class="r-section-title">教育背景</div><div class="r-item">`;
+                h += `<div class="r-item-header"><span>${esc(d.school||'学校')} —— ${esc(d.major||'专业')}</span><span>${esc(d.gradYear||'')}</span></div>`;
+                h += `<div class="r-item-sub">${esc(d.degree||'')}${d.gpa?' | GPA: '+esc(d.gpa):''}</div></div></div>`;
+            }
+            const exps = d.experiences.filter(e => e.company||e.role||e.description);
+            if (exps.length) {
+                h += `<div class="r-section"><div class="r-section-title">实习经历</div>`;
+                exps.forEach(e => {
+                    h += `<div class="r-item"><div class="r-item-header"><span>${esc(e.company||'公司')} —— ${esc(e.role||'职位')}</span><span>${esc(e.start||'')} ~ ${esc(e.end||'')}</span></div>`;
+                    if (e.description) h += `<div style="font-size:13px;color:#555;">${escLines(e.description)}</div>`;
+                    h += `</div>`;
+                });
+                h += `</div>`;
+            }
+            const projs = d.projects.filter(p => p.name||p.description);
+            if (projs.length) {
+                h += `<div class="r-section"><div class="r-section-title">项目经验</div>`;
+                projs.forEach(p => {
+                    h += `<div class="r-item"><div class="r-item-header"><span>${esc(p.name||'项目')}</span><span>${esc(p.role||'')}</span></div>`;
+                    if (p.description) h += `<div style="font-size:13px;color:#555;">${escLines(p.description)}</div>`;
+                    h += renderContribution(p.contribution);
+                    h += `</div>`;
+                });
+                h += `</div>`;
+            }
+            if (d.skills) {
+                h += `<div class="r-section"><div class="r-section-title">专业技能</div>`;
+                h += renderSkillList(d.skills);
+                h += `</div>`;
+            }
+            if (d.selfEval) {
+                h += `<div class="r-section"><div class="r-section-title">自我评价</div><p style="font-size:13px;">${escLines(d.selfEval)}</p></div>`;
+            }
+            if (d.certificates) {
+                h += `<div class="r-section"><div class="r-section-title">证书 & 其他</div><p style="font-size:13px;">${escLines(d.certificates)}</p></div>`;
+            }
+            return h;
+        }
+
+        // ---------- 模板2：现代双栏 ----------
+        function renderModern(d) {
+            let h = '';
+            // 左侧边栏
+            h += `<div class="tm-sidebar">`;
+            // 照片（侧边栏顶部居中）
+            const photo = safePhoto(d.photo);
+            if (photo) h += `<img src="${photo}" class="tm-avatar" alt="证件照">`;
+            h += `<div class="tm-name">${esc(d.name || '姓名')}</div>`;
+            if (d.targetJob) h += `<div class="tm-contact-item">🎯 ${esc(d.targetJob)}</div>`;
+            if (d.phone) h += `<div class="tm-contact-item">📱 ${esc(d.phone)}</div>`;
+            if (d.email) h += `<div class="tm-contact-item">📧 ${esc(d.email)}</div>`;
+            if (d.city) h += `<div class="tm-contact-item">📍 ${esc(d.city)}</div>`;
+            // 技能
+            if (d.skills) {
+                h += `<div class="tm-sidetitle">专业技能</div>`;
+                h += renderSkillList(d.skills);
+            }
+            // 证书
+            if (d.certificates) {
+                h += `<div class="tm-sidetitle">证书 & 获奖</div>`;
+                h += `<div style="font-size:11.5px;line-height:1.7;">${escLines(d.certificates)}</div>`;
+            }
+            h += `</div>`;
+            // 右侧主区域
+            h += `<div class="tm-main">`;
+            if (d.school || d.major) {
+                h += `<div class="tm-section"><div class="tm-section-title">教育背景</div><div class="tm-item">`;
+                h += `<div class="tm-item-header"><span>${esc(d.school||'学校')} · ${esc(d.major||'专业')}</span><span>${esc(d.gradYear||'')}</span></div>`;
+                h += `<div class="tm-item-sub">${esc(d.degree||'')}${d.gpa?' | GPA: '+esc(d.gpa):''}</div></div></div>`;
+            }
+            const exps = d.experiences.filter(e => e.company||e.role||e.description);
+            if (exps.length) {
+                h += `<div class="tm-section"><div class="tm-section-title">实习经历</div>`;
+                exps.forEach(e => {
+                    h += `<div class="tm-item"><div class="tm-item-header"><span>${esc(e.company||'公司')} · ${esc(e.role||'职位')}</span><span>${esc(e.start||'')} ~ ${esc(e.end||'')}</span></div>`;
+                    if (e.description) h += `<div style="font-size:12px;color:#666;">${escLines(e.description)}</div>`;
+                    h += `</div>`;
+                });
+                h += `</div>`;
+            }
+            const projs = d.projects.filter(p => p.name||p.description);
+            if (projs.length) {
+                h += `<div class="tm-section"><div class="tm-section-title">项目经验</div>`;
+                projs.forEach(p => {
+                    h += `<div class="tm-item"><div class="tm-item-header"><span>${esc(p.name||'项目')} · ${esc(p.role||'')}</span><span></span></div>`;
+                    if (p.description) h += `<div style="font-size:12px;color:#666;">${escLines(p.description)}</div>`;
+                    h += renderContribution(p.contribution);
+                    h += `</div>`;
+                });
+                h += `</div>`;
+            }
+            if (d.selfEval) {
+                h += `<div class="tm-section"><div class="tm-section-title">自我评价</div><div style="font-size:12.5px;color:#555;">${escLines(d.selfEval)}</div></div>`;
+            }
+            h += `</div>`;
+            return h;
+        }
+
+        // ---------- 模板3：精美 ----------
+        function renderMinimal(d) {
+            let h = '';
+            // 头部：照片 + 姓名 + 求职意向
+            h += `<div class="te-header">`;
+            const photo = safePhoto(d.photo);
+            if (photo) h += `<img src="${photo}" class="te-avatar" alt="证件照">`;
+            h += `<div class="te-info">`;
+            h += `<div class="te-name">${esc(d.name || '您的姓名')}</div>`;
+            if (d.targetJob) h += `<span class="te-job">${esc(d.targetJob)}</span>`;
+            h += `</div></div>`;
+            // 联系方式行
+            const contacts = [];
+            if (d.phone) contacts.push(`📱 ${esc(d.phone)}`);
+            if (d.email) contacts.push(`📧 ${esc(d.email)}`);
+            if (d.city) contacts.push(`📍 ${esc(d.city)}`);
+            if (d.school) contacts.push(`🎓 ${esc(d.school)}`);
+            if (contacts.length) {
+                h += `<div class="te-contact-row">`;
+                contacts.forEach(c => { h += `<span>${c}</span>`; });
+                h += `</div>`;
+            }
+            // 主体
+            h += `<div class="te-body">`;
+            // 教育背景
+            if (d.school || d.major) {
+                h += `<div class="te-section"><div class="te-section-title"><span class="te-dot"></span>教育背景</div>`;
+                h += `<div class="te-timeline"><div class="te-timeline-item">`;
+                h += `<div class="te-item-header"><span>${esc(d.school||'学校')}  ·  ${esc(d.major||'专业')}</span><span class="te-time">${esc(d.gradYear||'')}</span></div>`;
+                h += `<div class="te-item-sub">${esc(d.degree||'')}${d.gpa?'  |  GPA: '+esc(d.gpa):''}</div>`;
+                h += `</div></div></div>`;
+            }
+            // 实习经历（时间线）
+            const exps = d.experiences.filter(e => e.company||e.role||e.description);
+            if (exps.length) {
+                h += `<div class="te-section"><div class="te-section-title"><span class="te-dot"></span>实习经历</div><div class="te-timeline">`;
+                exps.forEach(e => {
+                    h += `<div class="te-timeline-item">`;
+                    h += `<div class="te-item-header"><span>${esc(e.company||'公司')}  ·  ${esc(e.role||'职位')}</span><span class="te-time">${esc(e.start||'')} ~ ${esc(e.end||'')}</span></div>`;
+                    if (e.description) h += `<div class="te-item-desc">${escLines(e.description)}</div>`;
+                    h += `</div>`;
+                });
+                h += `</div></div>`;
+            }
+            // 项目经验（时间线）
+            const projs = d.projects.filter(p => p.name||p.description);
+            if (projs.length) {
+                h += `<div class="te-section"><div class="te-section-title"><span class="te-dot"></span>项目经验</div><div class="te-timeline">`;
+                projs.forEach(p => {
+                    h += `<div class="te-timeline-item">`;
+                    h += `<div class="te-item-header"><span>${esc(p.name||'项目')}${p.role?'  ·  '+esc(p.role):''}</span></div>`;
+                    if (p.description) h += `<div class="te-item-desc">${escLines(p.description)}</div>`;
+                    h += renderContribution(p.contribution);
+                    h += `</div>`;
+                });
+                h += `</div></div>`;
+            }
+            // 技能
+            if (d.skills) {
+                h += `<div class="te-section"><div class="te-section-title"><span class="te-dot"></span>专业技能</div>`;
+                h += `<div class="te-skills">`;
+                h += renderSkillList(d.skills);
+                h += `</div></div>`;
+            }
+            // 自我评价
+            if (d.selfEval) {
+                h += `<div class="te-section"><div class="te-section-title"><span class="te-dot"></span>自我评价</div>`;
+                h += `<div class="te-text">${escLines(d.selfEval)}</div></div>`;
+            }
+            // 证书
+            if (d.certificates) {
+                h += `<div class="te-section"><div class="te-section-title"><span class="te-dot"></span>证书 & 其他</div>`;
+                h += `<div class="te-text">${escLines(d.certificates)}</div></div>`;
+            }
+            h += `</div>`;
+            return h;
+        }
+
+        // ============================================================
+        // 第10部分：Toast 消息
+        // ============================================================
+        function showToast(message, type) {
+            const old = document.querySelector('.toast');
+            if (old) old.remove();
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + (type || 'success');
+            toast.textContent = message;
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
+        }
+
+        function validatePhone() {
+            const phoneInput = document.getElementById('phone');
+            const phoneError = document.getElementById('phoneError');
+            const phone = phoneInput.value.trim();
+            
+            if (!phone) {
+                phoneError.textContent = '';
+                phoneInput.classList.remove('error');
+                return true;
+            }
+            
+            const phoneRegex = /^1[3-9]\d{9}$/;
+            if (!phoneRegex.test(phone)) {
+                phoneError.textContent = '请输入有效的11位手机号';
+                phoneInput.classList.add('error');
+                return false;
+            }
+            
+            phoneError.textContent = '';
+            phoneInput.classList.remove('error');
+            return true;
+        }
+
+        // ============================================================
+        // 第11部分：加载动画
+        // ============================================================
+        function showLoading(text) {
+            document.getElementById('loadingText').textContent = text || 'AI 正在处理中...';
+            document.getElementById('loadingOverlay').classList.add('show');
+        }
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('show');
+        }
+
+        // ============================================================
+        // 第12部分：调用后端 API
+        // ============================================================
+        async function callAPI(endpoint, data, loadingText) {
+            showLoading(loadingText);
+            try {
+                const resp = await fetch(BASE_URL + endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...authHeader() },
+                    body: JSON.stringify(data)
+                });
+
+                // 后端异常时可能返回非 JSON（如 413/500 页面），避免二次报错
+                const result = await resp.json().catch(() => null);
+                hideLoading();
+
+                if (resp.status === 401) {
+                    handleAuthExpired();
+                    return null;
+                }
+                if (!result) {
+                    showToast(`服务返回异常（HTTP ${resp.status}），请查看后端日志`, 'error');
+                    return null;
+                }
+                if (result.success) return result;
+
+                if (resp.status === 429) {
+                    showToast(result.error || '请求过于频繁，请稍后再试', 'warning');
+                    return null;
+                }
+                showToast('操作失败：' + (result.error || '未知错误'), 'error');
+                return null;
+            } catch (err) {
+                hideLoading();
+                showToast('网络错误：无法连接到后端服务，请确保 server.py 已启动', 'error');
+                console.error('API 调用失败：', err);
+                return null;
+            }
+        }
+
+        // ============================================================
+        // 第13部分：AI 优化
+        // ============================================================
+        async function optimizeResume() {
+            const data = collectFormData();
+            if (!data.name && !data.targetJob) { showToast('请至少填写姓名和求职意向', 'error'); return; }
+            if (data.phone && !validatePhone()) { showToast('请输入有效的手机号', 'error'); return; }
+            // 照片只留在本地，不进入 prompt
+            const result = await callAPI('/api/optimize', stripPhotoData(data), 'AI 正在优化您的简历内容...');
+            if (result && result.data) {
+                fillFormWithData(result.data);
+                updatePreview();
+                updateProgress();
+                if (result.mode === 'rules') {
+                    showToast('AI 暂时不可用，已用本地规则做基础优化', 'warning');
+                } else {
+                    showToast('AI 优化完成！请查看右侧预览效果', 'success');
+                }
+            }
+        }
+
+        // ============================================================
+        // 第14部分：AI 生成
+        // ============================================================
+        async function generateResume() {
+            const full = collectFormData();
+            if (!full.targetJob) { showToast('请至少填写"求职意向"字段', 'error'); return; }
+            if (full.phone && !validatePhone()) { showToast('请输入有效的手机号', 'error'); return; }
+            const result = await callAPI('/api/generate', stripPhotoData(full), 'AI 正在为您生成简历，请稍候...');
+            if (result && result.data) {
+                fillFormWithData(result.data);
+                updatePreview();
+                updateProgress();
+
+                const after = collectFormData();
+                const hasExp = after.experiences.some(e => e.company || e.description);
+                const hasProj = after.projects.some(p => p.name || p.description);
+                if (hasExp || hasProj) {
+                    showToast('AI 生成完成！请检查和修改内容', 'success');
+                } else {
+                    // 需求：没有实习/项目时不许编造，保持空白并明确告知
+                    showToast('已整理基础信息；你没有填写实习/项目，这两块保持空白（不会替你编造）', 'warning');
+                }
+
+                // 保存的是"生成后的内容"，不是生成前填的那几个字段
+                if (localStorage.getItem('token')) {
+                    await saveCurrentResume(collectFormData());
+                }
+            }
+        }
+
+        async function saveCurrentResume(resumeData) {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+
+            const isUpdate = Boolean(currentResumeId);
+            const url = isUpdate ? `${BASE_URL}/api/resumes/${currentResumeId}` : `${BASE_URL}/api/user/resumes`;
+
+            try {
+                const response = await fetch(url, {
+                    method: isUpdate ? 'PUT' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(resumeData)
+                });
+
+                if (response.status === 401) return handleAuthExpired();
+
+                const result = await response.json().catch(() => null);
+                if (result && result.success) {
+                    if (result.data && result.data.id) currentResumeId = result.data.id;
+                    showToast(isUpdate ? '📄 简历已更新' : '📄 简历已保存到个人中心', 'success');
+                } else if (result && result.error) {
+                    showToast('保存失败：' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('保存简历失败:', error);
+            }
+        }
+
+        // ============================================================
+        // 第15部分：AI 评分（使用美化 Modal）
+        // ============================================================
+        async function scoreResume() {
+            const data = collectFormData();
+            if (!data.name && !data.targetJob) { showToast('请至少填写部分内容后再评分', 'error'); return; }
+            if (data.phone && !validatePhone()) { showToast('请输入有效的手机号', 'error'); return; }
+            const result = await callAPI('/api/score', stripPhotoData(data), 'AI 正在评估您的简历...');
+            if (result && result.data) {
+                showScoreModal(result.data, result.mode);
+            }
+        }
+
+        function showScoreModal(d, mode) {
+            // 填充数据
+            const total = d.totalScore || 0;
+            document.getElementById('scoreBigNum').textContent = total;
+            document.getElementById('modalSuggestions').textContent = d.suggestions || '暂无建议';
+            document.getElementById('modalHighlights').textContent = d.highlights || '暂无亮点分析';
+            document.getElementById('valContent').textContent = d.contentScore || 0;
+            document.getElementById('valMatch').textContent = d.matchScore || 0;
+            document.getElementById('valExpr').textContent = d.expressionScore || 0;
+
+            // 规则模式显式标注，避免用户误以为是 AI 评分
+            const modeHint = document.getElementById('scoreModeHint');
+            if (modeHint) {
+                modeHint.textContent = mode === 'llm'
+                    ? 'AI 评分'
+                    : '本地规则评分（AI 未启用或调用失败，仅供参考）';
+                modeHint.className = 'mode-hint ' + (mode === 'llm' ? 'ok' : 'warn');
+            }
+
+            // 显示 Modal
+            document.getElementById('scoreModalOverlay').classList.add('show');
+
+            // 延迟触发动画（让 CSS transition 生效）
+            setTimeout(() => {
+                // 大圆环
+                const ring = document.getElementById('scoreRing');
+                const circ = 263.89;
+                ring.style.strokeDashoffset = circ - (total / 100) * circ;
+                // 进度条
+                document.getElementById('barContent').style.width = (d.contentScore || 0) + '%';
+                document.getElementById('barMatch').style.width = (d.matchScore || 0) + '%';
+                document.getElementById('barExpr').style.width = (d.expressionScore || 0) + '%';
+            }, 100);
+        }
+
+        function closeScoreModal() {
+            document.getElementById('scoreModalOverlay').classList.remove('show');
+            // 重置动画状态
+            document.getElementById('scoreRing').style.strokeDashoffset = '263.89';
+            document.getElementById('barContent').style.width = '0%';
+            document.getElementById('barMatch').style.width = '0%';
+            document.getElementById('barExpr').style.width = '0%';
+        }
+
+        // 点击遮罩关闭 Modal（所有模态框）
+        document.addEventListener('click', function(e) {
+            if (e.target.id === 'scoreModalOverlay') closeScoreModal();
+            if (e.target.id === 'jdModalOverlay') closeJDModal();
+            if (e.target.id === 'questionsModalOverlay') closeQuestionsModal();
+            if (e.target.id === 'compModalOverlay') closeCompModal();
+        });
+
+        // ============================================================
+        // 第15.5部分：JD 匹配
+        // ============================================================
+        async function matchJD() {
+            const jd = document.getElementById('jdText').value.trim();
+            if (!jd) { showToast('请先在左侧"岗位JD"区域粘贴目标岗位JD', 'warning'); return; }
+            const resume = collectFormData();
+            if (!resume.name && !resume.targetJob) { showToast('请至少填写姓名和求职意向', 'error'); return; }
+            if (resume.phone && !validatePhone()) { showToast('请输入有效的手机号', 'error'); return; }
+            const result = await callAPI('/api/match-jd', {resume: stripPhotoData(resume), jd: jd}, '正在分析 JD 匹配度...');
+            if (result && result.data) showJDMatchModal(result.data, result.mode);
+        }
+
+        function showJDMatchModal(d, mode) {
+            // 填充数据
+            document.getElementById('jdMatchScore').textContent = d.matchScore || 0;
+            document.getElementById('jdSuggestions').textContent = d.suggestions || '';
+            const matchedDiv = document.getElementById('jdMatched');
+            matchedDiv.innerHTML = (d.matched || []).map(s => `<span class="match-tag green">✅ ${esc(s)}</span>`).join('');
+            const missingDiv = document.getElementById('jdMissing');
+            missingDiv.innerHTML = (d.missing || []).map(s => `<span class="match-tag red">⚠ ${esc(s)}</span>`).join('');
+            document.getElementById('jdModeHint').textContent = mode === 'llm'
+                ? 'AI 语义匹配'
+                : '关键词匹配（本地规则模式）';
+            document.getElementById('jdModalOverlay').classList.add('show');
+        }
+
+        function closeJDModal() {
+            document.getElementById('jdModalOverlay').classList.remove('show');
+        }
+
+        // ============================================================
+        // 第15.6部分：面试题生成
+        // ============================================================
+        async function genQuestions() {
+            const resume = collectFormData();
+            if (!resume.name && !resume.targetJob) { showToast('请至少填写姓名和求职意向', 'error'); return; }
+            if (resume.phone && !validatePhone()) { showToast('请输入有效的手机号', 'error'); return; }
+            const jd = document.getElementById('jdText').value.trim();
+            const result = await callAPI('/api/interview-questions', {resume: stripPhotoData(resume), jd: jd}, '正在生成面试题...');
+            if (result && result.data) showQuestionsModal(result.data);
+        }
+
+        function showQuestionsModal(d) {
+            const qs = d.questions || [];
+            let html = '';
+            qs.forEach((q, i) => {
+                const typeClass = q.type === '技术' ? 'tech' : (q.type === '行为' ? 'behavior' : 'comprehensive');
+                html += `<div class="question-card">
+                    <span class="q-type ${typeClass}">${esc(q.type || '综合')}</span>
+                    <div class="q-text">${i+1}. ${escLines(q.question)}</div>
+                    <div class="q-ref">💡 ${escLines(q.reference || '结合自身经历如实回答即可。')}</div>
+                </div>`;
+            });
+            document.getElementById('questionsList').innerHTML = html || '<p style="color:#999;text-align:center;">暂无数据</p>';
+            document.getElementById('questionsModalOverlay').classList.add('show');
+        }
+
+        function closeQuestionsModal() {
+            document.getElementById('questionsModalOverlay').classList.remove('show');
+        }
+
+        // ============================================================
+        // 第15.7部分：竞争力分析
+        // ============================================================
+        async function analyzeCompetitiveness() {
+            const resume = collectFormData();
+            if (!resume.name && !resume.targetJob) { showToast('请至少填写姓名和求职意向', 'error'); return; }
+            if (resume.phone && !validatePhone()) { showToast('请输入有效的手机号', 'error'); return; }
+            const result = await callAPI('/api/competitiveness', {resume: stripPhotoData(resume)}, '正在分析竞争力...');
+            if (result && result.data) showCompModal(result.data, result.mode);
+        }
+
+        function showCompModal(d, mode) {
+            const rank = d.totalRank || 0;
+            // 圆环动画
+            setTimeout(() => {
+                const ring = document.getElementById('compRing');
+                ring.style.strokeDashoffset = 263.89 - (rank / 100) * 263.89;
+            }, 150);
+            document.getElementById('compRank').textContent = rank;
+            document.getElementById('compSummary').textContent = d.summary || '';
+            const hint = document.getElementById('compModeHint');
+            if (hint) {
+                hint.textContent = mode === 'llm' ? 'AI 分析' : '本地规则分析（仅供参考）';
+            }
+
+            // 五维度进度条
+            const dims = d.dimensions || [];
+            const colors = ['c1','c1','c2','c3','c2']; // 不同颜色
+            let dimsHtml = '';
+            dims.forEach((dim, i) => {
+                dimsHtml += `<div class="score-bar-item">
+                    <span class="score-bar-label">${esc(dim.name)}</span>
+                    <div class="score-bar-track"><div class="score-bar-fill ${colors[i%5]}" style="width:0;transition:width 0.8s ease ${i*0.1}s;"></div></div>
+                    <span class="score-bar-val">${Number(dim.score) || 0}</span>
+                </div>`;
+            });
+            document.getElementById('compDimensions').innerHTML = dimsHtml;
+            setTimeout(() => {
+                dims.forEach((dim, i) => {
+                    const bars = document.querySelectorAll('#compDimensions .score-bar-fill');
+                    if (bars[i]) bars[i].style.width = (Number(dim.score) || 0) + '%';
+                });
+            }, 200);
+
+            // 优势
+            const strs = d.strengths || [];
+            document.getElementById('compStrengths').innerHTML = strs.map(s => `<li>${esc(s)}</li>`).join('') || '<li>暂无</li>';
+            // 弱势
+            const wks = d.weaknesses || [];
+            document.getElementById('compWeaknesses').innerHTML = wks.map(s => `<li>${esc(s)}</li>`).join('') || '<li>暂无</li>';
+
+            document.getElementById('compModalOverlay').classList.add('show');
+        }
+
+        function closeCompModal() {
+            document.getElementById('compModalOverlay').classList.remove('show');
+        }
+
+        // ============================================================
+        // 第16部分：导出 PDF
+        // ============================================================
+        function exportPDF() {
+            // 确保有内容可以导出
+            const d = collectFormData();
+            if (!d.name && !d.school) {
+                showToast('请先填写一些简历内容再导出', 'warning');
+                return;
+            }
+            showToast('正在准备打印，请在打印对话框中选择"另存为 PDF"...', 'success');
+            // 稍微延迟确保 toast 显示后再弹出打印窗口
+            setTimeout(() => window.print(), 500);
+        }
+
+        // ============================================================
+        // 第17部分：回填表单数据
+        // ============================================================
+        function fillFormWithData(data) {
+            if (!data || typeof data !== 'object') return;
+            const keys = ['name','targetJob','phone','email','city','school','major','gradYear','gpa','skills','selfEval','certificates'];
+            keys.forEach(k => {
+                const el = document.getElementById(k);
+                // 用 hasOwnProperty 判断，AI 返回空字符串时也应清空对应输入框
+                if (el && Object.prototype.hasOwnProperty.call(data, k) && data[k] !== undefined) {
+                    el.value = data[k] ?? '';
+                }
+            });
+            if (data.degree) document.getElementById('degree').value = data.degree;
+
+            // 回填照片（只接受合法图片 data URL）
+            const photo = safePhoto(data.photo);
+            if (photo) {
+                photoData = photo;
+                const img = document.getElementById('photoPreview');
+                img.src = photoData;
+                img.style.display = 'block';
+                document.getElementById('photoPlaceholder').style.display = 'none';
+                document.getElementById('btnRemovePhoto').style.display = '';
+            }
+
+            // 经历/项目：按返回内容重建，空数组也要清空，避免旧数据残留
+            const expContainer = document.getElementById('experienceContainer');
+            expContainer.innerHTML = '';
+            (Array.isArray(data.experiences) ? data.experiences : []).forEach(exp => {
+                addExperience();
+                const rows = expContainer.querySelectorAll('.item-row');
+                const last = rows[rows.length - 1];
+                if (!last) return;
+                last.querySelector('.exp-company').value = exp.company || '';
+                last.querySelector('.exp-role').value = exp.role || '';
+                last.querySelector('.exp-start').value = exp.start || '';
+                last.querySelector('.exp-end').value = exp.end || '';
+                last.querySelector('.exp-desc').value = exp.description || '';
+            });
+
+            const projContainer = document.getElementById('projectContainer');
+            projContainer.innerHTML = '';
+            (Array.isArray(data.projects) ? data.projects : []).forEach(proj => {
+                addProject();
+                const rows = projContainer.querySelectorAll('.item-row');
+                const last = rows[rows.length - 1];
+                if (!last) return;
+                last.querySelector('.proj-name').value = proj.name || '';
+                last.querySelector('.proj-role').value = proj.role || '';
+                last.querySelector('.proj-desc').value = proj.description || '';
+                last.querySelector('.proj-contribution').value = proj.contribution || '';
+            });
+
+            // 至少保留一条空白记录，方便继续填写
+            if (!expContainer.querySelector('.item-row')) addExperience();
+            if (!projContainer.querySelector('.item-row')) addProject();
+        }
+
+        // ============================================================
+        // 第18部分：清空表单
+        // ============================================================
+        function resetForm() {
+            if (confirm('确定要清空所有已填写的内容吗？此操作不可撤销。')) {
+                document.querySelectorAll('#formPanel input, #formPanel textarea').forEach(el => el.value = '');
+                document.getElementById('degree').value = '本科';
+                document.getElementById('experienceContainer').innerHTML = '';
+                document.getElementById('projectContainer').innerHTML = '';
+                removePhoto();  // 清除照片
+                addExperience();
+                addProject();
+                // 清空草稿与"当前简历"关联，避免下次打开又恢复旧内容
+                localStorage.removeItem(DRAFT_KEY);
+                saveDraftDebounced.cancel();
+                currentResumeId = null;
+                // 清理岗位要求面板与上传状态
+                currentJobProfile = null;
+                lastResearchedJob = '';
+                const jobPanel = document.getElementById('jobProfilePanel');
+                if (jobPanel) jobPanel.style.display = 'none';
+                const hintBox = document.getElementById('expSkillHints');
+                if (hintBox) hintBox.innerHTML = '';
+                const jobStatus = document.getElementById('jobResearchStatus');
+                if (jobStatus) jobStatus.textContent = '';
+                const analyzeBox = document.getElementById('projAnalyzeResult');
+                if (analyzeBox) analyzeBox.style.display = 'none';
+                const fileInput = document.getElementById('projFile');
+                if (fileInput) fileInput.value = '';
+                updatePreview();
+                updateProgress();
+                showToast('已清空所有内容', 'success');
+            }
+        }
+
+        // ============================================================
+        // 第19部分：模拟面试
+        // ============================================================
+        let interviewHistory = []; // 对话历史
+        let interviewResume = null; // 当前面试使用的简历数据
+        let isInterviewActive = false; // 面试是否进行中
+
+        function openInterview() {
+            const resume = collectFormData();
+            if (!resume.name && !resume.targetJob && !resume.school) {
+                showToast('请先在左侧填写简历基本信息后再开始面试', 'warning');
+                return;
+            }
+            if (resume.phone && !validatePhone()) { showToast('请输入有效的手机号', 'error'); return; }
+            interviewResume = stripPhotoData(resume);
+            interviewHistory = [];
+            isInterviewActive = true;
+            // 显示对话框
+            document.getElementById('interviewOverlay').classList.add('show');
+            document.getElementById('interviewMessages').innerHTML = '';
+            document.getElementById('interviewInput').value = '';
+            document.getElementById('btnInterviewSend').disabled = false;
+            // 显示"正在连接面试官"
+            showTyping();
+            // 调用后端开始面试
+            callAPI('/api/interview/start', interviewResume, '面试官正在阅读您的简历...').then(result => {
+                hideTyping();
+                if (result && result.data) {
+                    interviewHistory = result.data.history || [];
+                    appendBubble('interviewer', result.data.message);
+                    // 把输入框焦点准备好
+                    document.getElementById('interviewInput').focus();
+                } else {
+                    appendBubble('interviewer', '你好！我是今天的面试官，很高兴见到你。请先简单介绍一下自己吧。');
+                    interviewHistory = [{role: 'assistant', content: '你好！我是今天的面试官，很高兴见到你。请先简单介绍一下自己吧。'}];
+                }
+            });
+        }
+
+        function closeInterview() {
+            isInterviewActive = false;
+            document.getElementById('interviewOverlay').classList.remove('show');
+        }
+
+        function sendInterviewMsg() {
+            if (!isInterviewActive) return;
+            const input = document.getElementById('interviewInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+            // 显示候选人消息
+            appendBubble('candidate', msg);
+            input.value = '';
+            document.getElementById('btnInterviewSend').disabled = true;
+            showTyping();
+            // 调用后端
+            const payload = {
+                message: msg,
+                history: interviewHistory,
+                resume: interviewResume
+            };
+            callAPI('/api/interview/chat', payload, '面试官正在思考...').then(result => {
+                hideTyping();
+                document.getElementById('btnInterviewSend').disabled = false;
+                input.focus();
+                if (result && result.data) {
+                    interviewHistory = result.data.history || interviewHistory;
+                    appendBubble('interviewer', result.data.message);
+                } else {
+                    appendBubble('interviewer', '好的，感谢你的分享。我们继续下一个问题...');
+                }
+            }).catch(() => {
+                hideTyping();
+                document.getElementById('btnInterviewSend').disabled = false;
+                input.focus();
+            });
+        }
+
+        // 添加对话气泡
+        function appendBubble(role, text) {
+            const container = document.getElementById('interviewMessages');
+            const div = document.createElement('div');
+            div.className = 'iv-bubble ' + (role === 'interviewer' ? 'interviewer' : 'candidate');
+            // 面试官输出（大模型）同样不可信，必须转义
+            div.innerHTML = `<div class="iv-role">${role === 'interviewer' ? '🤖 面试官' : '👤 你'}</div>${escLines(text)}`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight; // 自动滚到底部
+        }
+
+        // 显示"正在输入"动画
+        function showTyping() {
+            const container = document.getElementById('interviewMessages');
+            const div = document.createElement('div');
+            div.className = 'iv-typing';
+            div.id = 'typingIndicator';
+            div.innerHTML = '<span></span><span></span><span></span>';
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function hideTyping() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        async function evaluateInterview() {
+            if (!isInterviewActive || interviewHistory.length === 0) {
+                showToast('请先进行面试对话后再评价', 'warning');
+                return;
+            }
+            
+            const evaluateBtn = document.getElementById('btnInterviewEvaluate');
+            const sendBtn = document.getElementById('btnInterviewSend');
+            
+            evaluateBtn.disabled = true;
+            sendBtn.disabled = true;
+            showTyping();
+            
+            try {
+                const payload = {
+                    history: interviewHistory,
+                    resume: interviewResume
+                };
+                
+                const result = await callAPI('/api/interview/evaluate', payload, 'AI 正在分析您的面试表现...');
+                
+                hideTyping();
+                if (result && result.data) {
+                    isInterviewActive = false;
+                    showEvaluationResult(result.data);
+                } else {
+                    showToast('评价生成失败，请重试', 'error');
+                    evaluateBtn.disabled = false;
+                    sendBtn.disabled = false;
+                }
+            } catch (error) {
+                hideTyping();
+                showToast('评价请求失败', 'error');
+                evaluateBtn.disabled = false;
+                sendBtn.disabled = false;
+            }
+        }
+
+        function showEvaluationResult(data) {
+            const modal = document.getElementById('evaluationModal');
+            const content = document.getElementById('evaluationContent');
+
+            const hasScore = typeof data.score === 'number' && !Number.isNaN(data.score);
+            const score = hasScore ? data.score : 0;
+            const scoreColor = score >= 80 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444';
+            const scoreLabel = !hasScore ? '未评分' : (score >= 80 ? '优秀' : score >= 60 ? '良好' : '需要改进');
+            const modeText = data.source === 'llm' ? 'AI 评价' : '本地规则评价（仅供参考）';
+
+            const list = (arr, emptyText) => (Array.isArray(arr) && arr.length)
+                ? `<ul>${arr.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`
+                : `<p class="qr-comment">${emptyText}</p>`;
+
+            content.innerHTML = `
+                <div class="evaluation-header">
+                    <div class="evaluation-score" style="color: ${scoreColor}">
+                        <span class="score-number">${hasScore ? score : '—'}</span>
+                        <span class="score-label">${esc(scoreLabel)}</span>
+                    </div>
+                    <div class="evaluation-title">${esc(data.overall_comment || '面试评价')}</div>
+                    <div class="mode-hint ${data.source === 'llm' ? 'ok' : 'warn'}">${esc(modeText)}</div>
+                </div>
+
+                ${data.note ? `<div class="evaluation-section"><p class="qr-comment">${esc(data.note)}</p></div>` : ''}
+
+                <div class="evaluation-section">
+                    <h4>🌟 优势</h4>
+                    ${list(data.strengths, '暂无明显优势记录')}
+                </div>
+
+                <div class="evaluation-section">
+                    <h4>📝 不足之处</h4>
+                    ${list(data.weaknesses, '暂未发现明显不足')}
+                </div>
+
+                <div class="evaluation-section">
+                    <h4>💡 提升建议</h4>
+                    ${list(data.improvement, '暂无建议')}
+                </div>
+
+                ${Array.isArray(data.questions) && data.questions.length > 0 ? `
+                    <div class="evaluation-section">
+                        <h4>🎯 关键问题点评</h4>
+                        ${data.questions.map((q, idx) => `
+                            <div class="question-review">
+                                <div class="qr-question">${idx + 1}. ${escLines(q.question)}</div>
+                                <div class="qr-score">得分：${Number(q.score) || 0}分</div>
+                                <div class="qr-comment">${escLines(q.comment || '')}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+            `;
+            
+            modal.classList.add('show');
+        }
+
+        function closeEvaluation() {
+            document.getElementById('evaluationModal').classList.remove('show');
+            closeInterview();
+        }
+
+        function checkLoginStatus() {
+            const user = localStorage.getItem('user');
+            const token = localStorage.getItem('token');
+
+            const btnLogin = document.getElementById('btnLogin');
+            const btnRegister = document.getElementById('btnRegister');
+            const userInfo = document.getElementById('userInfo');
+
+            if (user && token) {
+                try {
+                    const userData = JSON.parse(user);
+                    if (btnLogin) btnLogin.style.display = 'none';
+                    if (btnRegister) btnRegister.style.display = 'none';
+
+                    if (!userInfo) {
+                        const divider = document.getElementById('navDivider');
+                        if (divider) {
+                            const infoHtml = `
+                                <div id="userInfo" style="display:flex;align-items:center;gap:10px;">
+                                    <span style="font-size:13px;color:#667eea;font-weight:600;">👤 ${esc(userData.name || '')}</span>
+                                    <button class="btn btn-outline" onclick="window.location.href='./profile.html'">👤 个人中心</button>
+                                    <button class="btn btn-outline" onclick="handleLogout()" style="border-color:rgba(239,68,68,0.3);color:#ef4444;">✕ 退出</button>
+                                </div>
+                            `;
+                            divider.insertAdjacentHTML('afterend', infoHtml);
+                        }
+                    }
+                } catch (e) {
+                    console.error('解析用户信息失败:', e);
+                }
+            }
+        }
+
+        async function handleLogout() {
+            // 先通知后端吊销令牌，再清理本地状态
+            try {
+                const token = localStorage.getItem('token');
+                if (token) {
+                    await fetch(BASE_URL + '/api/logout', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                }
+            } catch (e) {
+                console.warn('注销请求失败，仅清理本地登录态', e);
+            }
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+            localStorage.removeItem('hasVisitedHome');
+            showToast('已退出登录', 'warning');
+            setTimeout(() => {
+                window.location.href = './login.html';
+            }, 800);
+        }
+
+        // 所有模态框支持 Esc 关闭
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            closeScoreModal();
+            closeJDModal();
+            closeQuestionsModal();
+            closeCompModal();
+            closeEvaluation();
+            closeInterview();
+        });
+
+        checkLoginStatus();
+    </script>
+</body>
+</html>

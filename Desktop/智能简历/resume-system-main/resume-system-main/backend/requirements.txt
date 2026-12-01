@@ -1,0 +1,23 @@
+# ============================================================
+# 文件名：requirements.txt
+# 功能：列出项目需要的 Python 第三方库
+# 安装方式：pip install -r requirements.txt
+#
+# 依赖说明：
+#   Flask       —— Web 框架，处理 HTTP 请求
+#   flask-cors  —— 处理跨域请求（前端调用后端 API 需要）
+#   openai      —— 大模型模式需要（本地规则模式也会安装，便于随时切换）
+#   python-dotenv —— 读取 backend/.env
+#   PyJWT       —— 登录令牌
+#   pypdf       —— 可选：解析 PDF 项目文件；不装则 PDF 上传会提示另存为 docx/txt
+# ============================================================
+
+Flask>=3.0
+flask-cors>=4.0
+openai>=1.0
+python-dotenv>=1.0
+gunicorn>=21.2.0
+PyJWT>=2.0
+
+# 可选：解析 PDF 项目文件（Windows 一般可正常安装）
+pypdf>=4.0

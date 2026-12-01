@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: resume-system
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    # gthread 让等待大模型返回的请求不阻塞其他用户
+    startCommand: gunicorn --chdir backend server:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --worker-class gthread --timeout 120
+    healthCheckPath: /api/health
+    envVars:
+      - key: USE_LLM
+        value: "true"
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_MODEL_NAME
+        sync: false
+      # 令牌签名密钥：必须单独设置，不要用代码里的默认值
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+      # 注意：免费实例的文件系统是临时的，SQLite 数据会在每次部署/重启后丢失。
+      # 正式使用时请改用 Postgres（DATABASE_URL）或挂载持久磁盘。

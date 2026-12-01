@@ -1,0 +1,13 @@
+# 可选依赖：跑测试并不需要它
+
+项目自带的测试集用标准库 `unittest` 编写，直接执行：
+
+    python tests/run_tests.py
+
+如果你更喜欢 pytest，可以安装本文件后运行：
+
+    pip install -r backend/requirements-dev.txt
+    pytest tests -v
+
+-r requirements.txt
+pytest>=8.0
